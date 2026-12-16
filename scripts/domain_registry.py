@@ -183,7 +183,7 @@ DOMAIN_DATASETS: List[DatasetSpec] = [
     DatasetSpec(
         key="sciq",
         name="SciQ",
-        domain="physics",
+        domain="chemistry_stem",
         subdomain="general_science",
         difficulty="easy",
         difficulty_label="easy",
@@ -250,10 +250,7 @@ DOMAIN_DATASETS: List[DatasetSpec] = [
         difficulty_label="hard",
         task_type="science_open",
         repo_id="yale-nlp/physics-verified",
-        fallback_repos=["yale-nlp/physics-verified-model-outputs"],
-        github_fallback="https://github.com/yale-nlp/Physics",
-        snapshot_fallback=True,
-        notes="1.297 bài vật lý đại học/sau đại học (6 chuyên ngành cốt lõi).",
+        notes="Use only verified questions, excluding figures and model outputs.",
     ),
     DatasetSpec(
         key="phybench",

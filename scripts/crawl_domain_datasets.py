@@ -29,9 +29,12 @@ import json
 import logging
 import os
 import sys
+import tempfile
 import time
 import zipfile
+from contextlib import nullcontext
 from collections import Counter, defaultdict
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -48,7 +51,7 @@ from scripts.domain_registry import (  # noqa: E402
     DatasetSpec,
     filter_datasets,
 )
-from scripts.normalizer import matches_row_filter, normalize_record, to_jsonable  # noqa: E402
+from scripts.normalizer import InvalidPrompt, matches_row_filter, normalize_record, to_jsonable  # noqa: E402
 
 LOGGER = logging.getLogger("domain_crawler")
 
@@ -229,14 +232,60 @@ def _iter_json_or_jsonl_records(file_path: Path) -> Iterable[Dict[str, Any]]:
         yield obj
 
 
+PIPELINE_VERSION = 4
+
+
+def _checksum(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+class RecordWriter:
+    """Write one source attempt incrementally, isolating invalid prompts."""
+
+    def __init__(self, output, rejected, raw, min_tokens, max_tokens):
+        self.limits = (min_tokens, max_tokens)
+        self.reasons = Counter()
+        self.lengths = Counter()
+        self.answers = Counter()
+        self.raw = raw
+        self.output = output
+        self.rejected = rejected
+        self.counts = Counter()
+        self.num_rejected = 0
+
+    def write(self, spec, row, repo_id, config_name, split_name, index, source_file=None):
+        if self.raw:
+            raw = dict(repo_id=repo_id, config=config_name, split=split_name,
+                       source_file=source_file, row=to_jsonable(row))
+            self.raw.write(json.dumps(raw, ensure_ascii=False) + "\n")
+        try:
+            rec = normalize_record(spec, row, repo_id, config_name, split_name, index, source_file, *self.limits)
+        except InvalidPrompt as exc:
+            self.num_rejected += 1
+            self.reasons[str(exc)] += 1
+            issue = dict(repo_id=repo_id, config=config_name, split=split_name,
+                         index=index, source_file=source_file, reason=str(exc))
+            self.rejected.write(json.dumps(issue, ensure_ascii=False) + "\n")
+            return False
+        self.output.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        self.counts[rec["difficulty"]] += 1
+        self.lengths[rec["prompt_tokens"]] += 1
+        self.answers[rec["answer_status"]] += 1
+        return True
+
+
 def _crawl_via_hf_snapshot(
+    writer: RecordWriter,
     spec: DatasetSpec,
     repo_id: str,
     target_dir: Path,
     token: Optional[str],
     max_samples: Optional[int],
-    save_raw: bool,
-) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
+) -> Tuple[List[str], List[str]]:
     """Fallback downloader using huggingface_hub.snapshot_download for raw JSON/JSONL repos."""
     from huggingface_hub import snapshot_download
 
@@ -249,7 +298,6 @@ def _crawl_via_hf_snapshot(
         allow_patterns=["*.json", "*.jsonl"],
     )
 
-    records: List[Dict[str, Any]] = []
     source_files: List[str] = []
     for data_file in sorted(raw_dir.rglob("*")):
         if not data_file.is_file() or data_file.suffix.lower() not in {".json", ".jsonl"}:
@@ -266,7 +314,7 @@ def _crawl_via_hf_snapshot(
         for idx, row in enumerate(_iter_json_or_jsonl_records(data_file)):
             if not matches_row_filter(row, spec.row_filter):
                 continue
-            rec = normalize_record(
+            if not writer.write(
                 spec=spec,
                 row=row,
                 repo_id=repo_id,
@@ -274,29 +322,24 @@ def _crawl_via_hf_snapshot(
                 split_name="snapshot",
                 index=idx,
                 source_file=rel_name,
-            )
-            records.append(rec)
+            ):
+                continue
             file_count += 1
             if max_samples is not None and file_count >= max_samples:
                 break
         if file_count > 0:
             source_files.append(rel_name)
 
-    if not save_raw and raw_dir.exists():
-        import shutil
-
-        shutil.rmtree(raw_dir, ignore_errors=True)
-
-    return records, source_files, ["snapshot"]
+    return source_files, ["snapshot"]
 
 
 def _crawl_via_github_zip(
+    writer: RecordWriter,
     spec: DatasetSpec,
     github_url: str,
     target_dir: Path,
     max_samples: Optional[int],
-    save_raw: bool,
-) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
+) -> Tuple[List[str], List[str]]:
     """Fallback downloader fetching a public GitHub repo archive (.zip) and parsing JSON/JSONL."""
     import requests
 
@@ -316,7 +359,6 @@ def _crawl_via_github_zip(
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         zf.extractall(raw_dir)
 
-    records: List[Dict[str, Any]] = []
     source_files: List[str] = []
     for data_file in sorted(raw_dir.rglob("*")):
         if not data_file.is_file() or data_file.suffix.lower() not in {".json", ".jsonl"}:
@@ -329,7 +371,7 @@ def _crawl_via_github_zip(
         for idx, row in enumerate(_iter_json_or_jsonl_records(data_file)):
             if not matches_row_filter(row, spec.row_filter):
                 continue
-            rec = normalize_record(
+            if not writer.write(
                 spec=spec,
                 row=row,
                 repo_id=github_url,
@@ -337,118 +379,135 @@ def _crawl_via_github_zip(
                 split_name="github",
                 index=idx,
                 source_file=rel_name,
-            )
-            records.append(rec)
+            ):
+                continue
             file_count += 1
             if max_samples is not None and file_count >= max_samples:
                 break
         if file_count > 0:
             source_files.append(rel_name)
 
-    if not save_raw and raw_dir.exists():
-        import shutil
+    return source_files, ["github"]
 
-        shutil.rmtree(raw_dir, ignore_errors=True)
 
-    return records, source_files, ["github"]
+def _crawl_cached(writer, spec, repo_id, target_dir, max_samples, cache):
+    """Read unsharded Hugging Face Arrow splits offline, retaining original row indices."""
+    import pyarrow as pa
+
+    sources = {}
+    for info in cache.glob("*/*/*/*/dataset_info.json"):
+        meta = json.loads(info.read_text(encoding="utf-8"))
+        if not any(url.startswith(f"hf://datasets/{repo_id}@") for url in meta.get("download_checksums") or {}):
+            continue
+        cfg = meta["config_name"]
+        if cfg in sources:
+            raise ValueError(f"Ambiguous cached revisions for {repo_id}/{cfg}")
+        sources[cfg] = (info.parent, meta)
+    if not sources:
+        raise ValueError(f"No cached Arrow files for {repo_id}")
+    configs = _resolve_configs(spec, repo_id, lambda repo: sorted(sources), None, 1)
+    done, seen = [], []
+    for cfg in configs:
+        folder, meta = sources[cfg or "default"]
+        kept = 0
+        for split in spec.splits or list(meta["splits"]):
+            path = folder / f"{meta['dataset_name']}-{split}.arrow"
+            table = pa.ipc.open_stream(str(path)).read_all()
+            if len(table) != meta["splits"][split]["num_examples"]:
+                raise ValueError(f"Incomplete Arrow split {path}")
+            if split not in seen:
+                seen.append(split)
+            n = 0
+            for i, row in enumerate(_arrow_rows(table)):
+                if matches_row_filter(row, spec.row_filter) and writer.write(spec, row, repo_id, cfg, split, i):
+                    n += 1
+                    if max_samples and n >= max_samples:
+                        break
+            if spec.splits and not n:
+                raise ValueError(f"Empty required split {split}")
+            kept += n
+        if kept:
+            done.append(cfg or "default")
+    return done, seen
+
+
+def _arrow_rows(table):
+    for batch in table.to_batches(max_chunksize=512):
+        yield from batch.to_pylist()
 
 
 def _crawl_single_repo_hf(
+    writer: RecordWriter,
     spec: DatasetSpec,
     repo_id: str,
     target_dir: Path,
     token: Optional[str],
     max_samples: Optional[int],
-    save_raw: bool,
     retries: int,
     delay: float,
-) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
+) -> Tuple[List[str], List[str]]:
     """Download all configured configs & splits from a Hugging Face dataset repo."""
     from datasets import DatasetDict, get_dataset_config_names, load_dataset
 
     configs = _resolve_configs(spec, repo_id, get_dataset_config_names, token, retries)
-    all_records: List[Dict[str, Any]] = []
     configs_done: List[str] = []
     splits_seen: List[str] = []
 
-    raw_fh = None
-    if save_raw:
-        raw_path = target_dir / "raw.jsonl"
-        raw_fh = raw_path.open("w", encoding="utf-8")
-
-    try:
-        for cfg in configs:
-            # Load all splits at once (or only requested splits)
-            loaded = _with_retries(
-                lambda c=cfg: _load_dataset_compat(
-                    load_dataset_fn=load_dataset,
+    for cfg in configs:
+        # Load all splits at once (or only requested splits)
+        loaded = _with_retries(
+            lambda c=cfg: _load_dataset_compat(
+                load_dataset_fn=load_dataset,
+                repo_id=repo_id,
+                config_name=c,
+                split=None,
+                token=token,
+                trust_remote_code=spec.trust_remote_code,
+            ),
+            retries=retries,
+            base_delay=2.0,
+            label=f"{spec.key}:{cfg or 'default'}",
+        )
+        if isinstance(loaded, DatasetDict):
+            split_items = list(loaded.items())
+        else:
+            split_items = [("train", loaded)]
+        if spec.splits:
+            missing = set(spec.splits) - {name for name, _ in split_items}
+            if missing:
+                raise ValueError(f"{repo_id}/{cfg} missing splits: {sorted(missing)}")
+            split_items = [(name, ds) for name, ds in split_items if name in spec.splits]
+        cfg_rows = 0
+        for split_name, ds in split_items:
+            if split_name not in splits_seen:
+                splits_seen.append(split_name)
+            kept_in_split = 0
+            for idx, row in enumerate(ds):
+                if not isinstance(row, dict):
+                    continue
+                if not matches_row_filter(row, spec.row_filter):
+                    continue
+                if not writer.write(
+                    spec=spec,
+                    row=row,
                     repo_id=repo_id,
-                    config_name=c,
-                    split=None,
-                    token=token,
-                    trust_remote_code=spec.trust_remote_code,
-                ),
-                retries=retries,
-                base_delay=2.0,
-                label=f"{spec.key}:{cfg or 'default'}",
-            )
+                    config_name=cfg,
+                    split_name=split_name,
+                    index=idx,
+                ):
+                    continue
+                kept_in_split += 1
+                cfg_rows += 1
+                if max_samples is not None and kept_in_split >= max_samples:
+                    break
+            if spec.splits and not kept_in_split:
+                raise ValueError(f"{repo_id}/{cfg} empty requested split: {split_name}")
+        if cfg_rows > 0:
+            configs_done.append(cfg or "default")
+        if delay > 0 and len(configs) > 1:
+            time.sleep(delay)
 
-            if isinstance(loaded, DatasetDict):
-                split_items = list(loaded.items())
-            else:
-                split_items = [("train", loaded)]
-
-            # Filter splits if spec.splits is provided and matches at least one split
-            if spec.splits:
-                matched = [(s, d) for s, d in split_items if s in spec.splits]
-                if matched:
-                    split_items = matched
-
-            cfg_rows = 0
-            for split_name, ds in split_items:
-                if split_name not in splits_seen:
-                    splits_seen.append(split_name)
-                kept_in_split = 0
-                for idx, row in enumerate(ds):
-                    if not isinstance(row, dict):
-                        continue
-                    if not matches_row_filter(row, spec.row_filter):
-                        continue
-                    if raw_fh is not None:
-                        raw_fh.write(
-                            json.dumps(
-                                {
-                                    "repo_id": repo_id,
-                                    "config": cfg,
-                                    "split": split_name,
-                                    "row": to_jsonable(row),
-                                },
-                                ensure_ascii=False,
-                            )
-                            + "\n"
-                        )
-                    rec = normalize_record(
-                        spec=spec,
-                        row=row,
-                        repo_id=repo_id,
-                        config_name=cfg,
-                        split_name=split_name,
-                        index=idx,
-                    )
-                    all_records.append(rec)
-                    kept_in_split += 1
-                    cfg_rows += 1
-                    if max_samples is not None and kept_in_split >= max_samples:
-                        break
-            if cfg_rows > 0:
-                configs_done.append(cfg or "default")
-            if delay > 0 and len(configs) > 1:
-                time.sleep(delay)
-    finally:
-        if raw_fh is not None:
-            raw_fh.close()
-
-    return all_records, configs_done, splits_seen
+    return configs_done, splits_seen
 
 
 def crawl_dataset(
@@ -460,113 +519,103 @@ def crawl_dataset(
     save_raw: bool,
     retries: int,
     delay: float,
+    min_tokens: int = 1,
+    max_tokens: int = 131072,
+    arrow_cache: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Download, normalize, and write a single DatasetSpec to disk."""
     target_dir = output_dir / spec.domain / spec.key
     meta_path = target_dir / "metadata.json"
     jsonl_path = target_dir / "normalized.jsonl"
 
-    if not overwrite and meta_path.exists() and jsonl_path.exists():
+    signature = dict(version=PIPELINE_VERSION, spec=asdict(spec),
+                     min_tokens=min_tokens, max_tokens=max_tokens,
+                     max_samples=max_samples, save_raw=save_raw)
+    if not arrow_cache and not overwrite and meta_path.exists() and jsonl_path.exists():
         try:
             existing = json.loads(meta_path.read_text(encoding="utf-8"))
-            if existing.get("status") == "ok" and existing.get("num_records", 0) > 0:
-                LOGGER.info(
-                    "[SKIP] %-24s (already downloaded: %d records)",
-                    spec.key,
-                    existing["num_records"],
-                )
+            if (existing.get("status") == "ok" and existing.get("num_records", 0) > 0
+                    and existing.get("request") == signature
+                    and existing.get("sha256") == _checksum(jsonl_path)
+                    and (not save_raw or existing.get("raw_sha256") ==
+                         _checksum(target_dir / "raw.jsonl"))):
+                LOGGER.info("[SKIP] %s verified cache", spec.key)
                 return existing
-        except Exception:
-            pass
+        except (OSError, ValueError, AttributeError, TypeError):
+            LOGGER.warning("Invalid cache for %s, rebuilding", spec.key)
 
     target_dir.mkdir(parents=True, exist_ok=True)
-    candidate_repos = [spec.repo_id, *spec.fallback_repos]
     errors: List[str] = []
-    records: List[Dict[str, Any]] = []
-    used_source: Optional[str] = None
-    configs_done: List[str] = []
-    splits_done: List[str] = []
+    used_source = None
+    configs_done, splits_done = [], []
     gated_blocked = False
+    diff_counts = Counter()
+    num_rejected = 0
+    reasons, lengths, answers = Counter(), Counter(), Counter()
+    # Archive downloads lack trustworthy split names. Never bypass required splits.
+    attempts = []
+    for repo in [spec.repo_id, *spec.fallback_repos]:
+        attempts.append((repo, _crawl_single_repo_hf,
+                         dict(repo_id=repo, token=token, retries=retries, delay=delay)))
+        if spec.snapshot_fallback and not spec.splits:
+            attempts.append((repo + " (snapshot)", _crawl_via_hf_snapshot,
+                             dict(repo_id=repo, token=token)))
+    if spec.github_fallback and not spec.splits:
+        attempts.append((spec.github_fallback, _crawl_via_github_zip,
+                         dict(github_url=spec.github_fallback)))
 
-    for repo_id in candidate_repos:
-        LOGGER.info("[FETCH] %-24s <- %s", spec.key, repo_id)
-        try:
-            records, configs_done, splits_done = _crawl_single_repo_hf(
-                spec=spec,
-                repo_id=repo_id,
-                target_dir=target_dir,
-                token=token,
-                max_samples=max_samples,
-                save_raw=save_raw,
-                retries=retries,
-                delay=delay,
-            )
-            if records:
-                used_source = repo_id
+    if arrow_cache:
+        attempts = [(spec.repo_id, _crawl_cached, dict(cache=arrow_cache, repo_id=spec.repo_id))]
+    with tempfile.TemporaryDirectory(dir=target_dir) as tmp:
+        staging = Path(tmp)
+        normalized = staging / "normalized.jsonl"
+        rejected = staging / "rejected.jsonl"
+        blocked = set()
+        with rejected.open("w", encoding="utf-8") as rejects:
+            for source, loader, kwargs in attempts:
+                if kwargs.get("repo_id") in blocked:
+                    continue
+                LOGGER.info("[FETCH] %s <- %s", spec.key, source)
+                raw_file = (staging / "raw.jsonl").open("w", encoding="utf-8") if save_raw else nullcontext()
+                with normalized.open("w", encoding="utf-8") as out, raw_file as raw:
+                    writer = RecordWriter(out, rejects, raw, min_tokens, max_tokens)
+                    try:
+                        configs, splits = loader(
+                            writer=writer, spec=spec, target_dir=staging,
+                            max_samples=max_samples, **kwargs)
+                    except Exception as exc:
+                        if _is_gated_or_auth_error(exc):
+                            gated_blocked = True
+                            blocked.add(source)
+                            errors.append(f"{source}: GATED/AUTH error, check access and HF_TOKEN")
+                        else:
+                            errors.append(f"{source}: {type(exc).__name__}: {exc}")
+                        LOGGER.warning("%s", errors[-1])
+                        continue
+                    finally:
+                        num_rejected += writer.num_rejected
+                        reasons.update(writer.reasons)
+                if not writer.counts:
+                    errors.append(f"{source}: no valid records")
+                    continue
+                used_source = source
+                configs_done, splits_done = configs, splits
+                diff_counts = writer.counts
+                lengths, answers = writer.lengths, writer.answers
+                normalized.replace(jsonl_path)
+                if save_raw:
+                    (staging / "raw.jsonl").replace(target_dir / "raw.jsonl")
                 break
-            errors.append(f"{repo_id}: returned 0 records after filtering")
-        except Exception as exc:
-            if _is_gated_or_auth_error(exc):
-                gated_blocked = True
-                errors.append(
-                    f"{repo_id}: GATED/AUTH error — accept terms at https://huggingface.co/datasets/{repo_id} "
-                    f"and set HF_TOKEN"
-                )
-                LOGGER.warning(
-                    "[GATED] %-23s requires access at https://huggingface.co/datasets/%s",
-                    spec.key,
-                    repo_id,
-                )
-                continue
-            errors.append(f"{repo_id}: {type(exc).__name__}: {exc}")
-            LOGGER.warning("[WARN] %-24s HF load failed for %s: %s", spec.key, repo_id, exc)
-
-            # Try raw snapshot fallback if enabled for this dataset
-            if spec.snapshot_fallback:
-                try:
-                    LOGGER.info("[FALLBACK] %-20s trying HF snapshot_download for %s", spec.key, repo_id)
-                    records, configs_done, splits_done = _crawl_via_hf_snapshot(
-                        spec=spec,
-                        repo_id=repo_id,
-                        target_dir=target_dir,
-                        token=token,
-                        max_samples=max_samples,
-                        save_raw=save_raw,
-                    )
-                    if records:
-                        used_source = f"{repo_id} (snapshot)"
-                        break
-                except Exception as snap_exc:
-                    errors.append(f"{repo_id} (snapshot): {type(snap_exc).__name__}: {snap_exc}")
-
-    # Optional GitHub archive fallback (e.g. yale-nlp/Physics)
-    if not records and spec.github_fallback:
-        try:
-            LOGGER.info("[FALLBACK] %-20s trying GitHub archive %s", spec.key, spec.github_fallback)
-            records, configs_done, splits_done = _crawl_via_github_zip(
-                spec=spec,
-                github_url=spec.github_fallback,
-                target_dir=target_dir,
-                max_samples=max_samples,
-                save_raw=save_raw,
-            )
-            if records:
-                used_source = spec.github_fallback
-        except Exception as gh_exc:
-            errors.append(f"{spec.github_fallback}: {type(gh_exc).__name__}: {gh_exc}")
-
-    diff_counts = Counter(r["difficulty"] for r in records)
+        rejected.replace(target_dir / "rejected.jsonl")
+    num_records = sum(diff_counts.values())
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    if records:
-        with jsonl_path.open("w", encoding="utf-8") as fh:
-            for rec in records:
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    if num_records:
         status = "ok"
         LOGGER.info(
             "[DONE] %-24s %6d records | diff=%s | source=%s",
             spec.key,
-            len(records),
+            num_records,
             dict(diff_counts),
             used_source,
         )
@@ -585,66 +634,104 @@ def crawl_dataset(
         "source_used": used_source,
         "configs_downloaded": configs_done,
         "splits_downloaded": splits_done,
-        "num_records": len(records),
+        "num_records": num_records,
         "difficulty_breakdown": dict(diff_counts),
         "max_samples_per_split": max_samples,
-        "output_file": str(jsonl_path.relative_to(output_dir)) if records else None,
+        "request": signature,
+        "sha256": _checksum(jsonl_path) if num_records else None,
+        "raw_sha256": _checksum(target_dir / "raw.jsonl") if num_records and save_raw else None,
+        "num_rejected": num_rejected,
+        "quality": {
+            "rejection_reasons": dict(reasons),
+            "answer_status": dict(answers),
+            "missing_answer_rate": answers["missing"] / num_records if num_records else None,
+            "prompt_token_histogram": dict(sorted(lengths.items())),
+        },
+        "output_file": str(jsonl_path.relative_to(output_dir)) if num_records else None,
         "errors": errors,
         "updated_at": now_iso,
     }
-    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    with tempfile.TemporaryDirectory(dir=target_dir) as tmp:
+        staged_meta = Path(tmp) / meta_path.name
+        staged_meta.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+        staged_meta.replace(meta_path)
     return meta
 
 
 def merge_normalized_datasets(
     output_dir: Path,
     dedupe: bool = True,
+    require_metadata: bool = False,
 ) -> Dict[str, Any]:
-    """Merge all downloaded normalized.jsonl files into data/domain/all_normalized.jsonl.
-
-    When dedupe=True, deduplicates identical prompts across overlapping slices
-    (e.g. `mmlu_pro_biology` vs full `mmlu_pro`), keeping specific domains before
-    generic `chemistry_stem` catch-alls.
-    """
+    """Merge verified outputs, preferring evaluation splits and then specific domains."""
     merged_path = output_dir / "all_normalized.jsonl"
-    jsonl_files = sorted(output_dir.glob("*/*/normalized.jsonl"))
+    files = []
+    skipped = []
+    for path in output_dir.glob("*/*/normalized.jsonl"):
+        meta_path = path.with_name("metadata.json")
+        if require_metadata or meta_path.exists():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = {}
+            if (not isinstance(meta, dict) or meta.get("status") != "ok"
+                    or not isinstance(meta.get("request"), dict)
+                    or meta.get("request", {}).get("version") != PIPELINE_VERSION
+                    or meta.get("sha256") != _checksum(path)):
+                skipped.append(str(path))
+                LOGGER.warning("Skipping failed, outdated or damaged dataset: %s", path)
+                continue
+        files.append(path)
+    files.sort(key=lambda path: (path.parent.parent.name == "chemistry_stem", str(path)))
 
-    # Process specific domains before generic `chemistry_stem` catch-all so specific domain labels win
-    def _sort_priority(path: Path) -> Tuple[int, str]:
-        domain_name = path.parent.parent.name
-        is_generic = 1 if domain_name == "chemistry_stem" else 0
-        return (is_generic, str(path))
+    def records():
+        for path in files:
+            with path.open(encoding="utf-8") as stream:
+                for line in stream:
+                    if line.strip():
+                        yield json.loads(line)
 
-    jsonl_files.sort(key=_sort_priority)
+    def fingerprint(rec):
+        prompt = rec["prompt"]
+        if rec.get("task_type") not in {"code_gen", "swe", "tool_use"} and "`" not in prompt:
+            prompt = " ".join(prompt.split())
+        key = json.dumps([prompt, rec.get("choices")], ensure_ascii=False)
+        return hashlib.sha256(key.encode("utf-8")).digest()
 
-    seen_hashes = set()
-    total_written = 0
-    total_dupes = 0
-    by_domain: Counter[str] = Counter()
-    by_difficulty: Counter[str] = Counter()
+    # Store only the best split rank per input. A second pass avoids buffering rows.
+    priority = {"test": 3, "eval": 3, "evaluation": 3, "validation": 2, "dev": 2, "train": 0}
 
-    with merged_path.open("w", encoding="utf-8") as out_fh:
-        for path in jsonl_files:
-            with path.open("r", encoding="utf-8") as in_fh:
-                for line in in_fh:
-                    line = line.strip()
-                    if not line:
+    def rank(rec):
+        return (priority.get(str(rec.get("split")).lower(), 1), rec.get("dataset") == "math_500")
+
+    winners = {}
+    if dedupe:
+        for rec in records():
+            key = fingerprint(rec)
+            winners[key] = max(winners.get(key, (-1, False)), rank(rec))
+
+    total_written = total_dupes = 0
+    by_domain = Counter()
+    by_difficulty = Counter()
+    with tempfile.TemporaryDirectory(dir=output_dir) as tmp:
+        staged = Path(tmp) / merged_path.name
+        with staged.open("w", encoding="utf-8") as out_fh:
+            for rec in records():
+                if dedupe:
+                    key = fingerprint(rec)
+                    if winners.get(key) != rank(rec):
+                        total_dupes += 1
                         continue
-                    rec = json.loads(line)
-                    if dedupe:
-                        key_str = f"{rec.get('repo_id')}|{rec.get('split')}|{rec.get('prompt', '').strip()}"
-                        h = hashlib.sha256(key_str.encode("utf-8")).hexdigest()
-                        if h in seen_hashes:
-                            total_dupes += 1
-                            continue
-                        seen_hashes.add(h)
-                    out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                    total_written += 1
-                    by_domain[rec.get("domain", "unknown")] += 1
-                    by_difficulty[rec.get("difficulty", "unknown")] += 1
+                    del winners[key]
+                out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                total_written += 1
+                by_domain[rec.get("domain", "unknown")] += 1
+                by_difficulty[rec.get("difficulty", "unknown")] += 1
+        staged.replace(merged_path)
 
     summary = {
         "merged_file": str(merged_path),
+        "skipped_files": skipped,
         "total_written": total_written,
         "duplicates_removed": total_dupes,
         "by_domain": dict(by_domain),
@@ -753,7 +840,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--merge",
         action="store_true",
-        help="Merge all normalized.jsonl files into <output-dir>/all_normalized.jsonl after crawling.",
+        help="Merge all verified normalized.jsonl files into <output-dir>/all_normalized.jsonl after crawling.",
     )
     parser.add_argument(
         "--no-dedupe",
@@ -783,6 +870,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enable debug logging.",
     )
+    parser.add_argument("--arrow-cache", type=Path, help="Rebuild from local Hugging Face Arrow files only")
+    parser.add_argument("--min-tokens", type=int, default=1, help="Minimum lexical tokens per prompt")
+    parser.add_argument("--max-tokens", type=int, default=131072, help="Maximum lexical tokens per prompt")
     return parser
 
 
@@ -790,6 +880,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
+
+    if not 1 <= args.min_tokens <= args.max_tokens:
+        parser.error("Expected 1 <= min-tokens <= max-tokens")
+    if args.max_samples is not None and args.max_samples < 1:
+        parser.error("--max-samples must be positive")
+    if args.retries < 1:
+        parser.error("--retries must be positive")
 
     # Validate explicit dataset keys early
     if args.datasets:
@@ -801,7 +898,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.stage == "1":
         selected_keys = STAGE_1_KEYS if selected_keys is None else [k for k in selected_keys if k in STAGE_1_KEYS]
 
-    specs = filter_datasets(
+    specs = [] if selected_keys == [] else filter_datasets(
         domains=args.domains,
         keys=selected_keys,
         difficulties=args.difficulties,
@@ -849,6 +946,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             save_raw=args.save_raw,
             retries=args.retries,
             delay=args.delay,
+            min_tokens=args.min_tokens,
+            max_tokens=args.max_tokens,
+            arrow_cache=args.arrow_cache,
         )
         results.append(meta)
 
@@ -857,6 +957,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         merge_summary = merge_normalized_datasets(
             output_dir=args.output_dir,
             dedupe=not args.no_dedupe,
+            require_metadata=True,
         )
 
     status_counts = Counter(r["status"] for r in results)
@@ -870,6 +971,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "merge_summary": merge_summary,
         "datasets": results,
     }
+    quality = {r["key"]: dict(status=r["status"], accepted=r["num_records"],
+                              rejected=r["num_rejected"], difficulty=r["difficulty_breakdown"],
+                              **r["quality"]) for r in results}
+    (args.output_dir / "quality_report.json").write_text(
+        json.dumps(quality, indent=2, ensure_ascii=False), encoding="utf-8")
     manifest_path = args.output_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 

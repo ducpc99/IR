@@ -7,8 +7,14 @@ Every record is normalized into a consistent JSONL schema suitable for:
 
 from __future__ import annotations
 
+import ast
 import datetime
+import math
+import operator
+import html
+import unicodedata
 import json
+import random
 import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -148,71 +154,153 @@ def resolve_difficulty(
     return (spec.difficulty, spec.difficulty_label)
 
 
+class InvalidPrompt(ValueError):
+    """A row cannot safely be rendered as a model input."""
+
+
 def _format_messages(messages: Any) -> str:
-    """Flatten chat message lists (e.g., HealthBench, WildBench, Arena-Hard, BFCL) into text."""
+    """Render known text fields only, never stringify arbitrary objects."""
     if isinstance(messages, str):
         return messages.strip()
-    if isinstance(messages, list):
-        parts: List[str] = []
-        for item in messages:
-            if isinstance(item, str):
-                parts.append(item.strip())
-            elif isinstance(item, dict):
-                role = item.get("role") or item.get("from") or ""
-                content = item.get("content") or item.get("value") or item.get("text") or ""
-                if isinstance(content, list):
-                    content = "\n".join(str(c) for c in content)
-                prefix = f"[{role}] " if role else ""
-                parts.append(f"{prefix}{str(content).strip()}")
-            elif isinstance(item, list):
-                parts.append(_format_messages(item))
-        return "\n\n".join(p for p in parts if p)
-    return str(messages).strip()
+    if isinstance(messages, dict):
+        messages = [messages]
+    if not isinstance(messages, list):
+        raise InvalidPrompt("unsupported prompt type")
+    parts = []
+    for item in messages:
+        if not isinstance(item, dict):
+            parts.append(_format_messages(item))
+            continue
+        role = item.get("role") or item.get("from") or ""
+        if not isinstance(role, str):
+            raise InvalidPrompt("invalid role")
+        content = item.get("content") or item.get("value") or item.get("text")
+        text = _format_messages(content)
+        if not text:
+            raise InvalidPrompt("empty message")
+        parts.append(f"[{role}] {text}" if role else text)
+    if messages and isinstance(messages[-1], dict):
+        last = messages[-1]
+        if str(last.get("role") or last.get("from")).lower() in {"assistant", "gpt", "model"}:
+            raise InvalidPrompt("conversation ends with model response")
+    return "\n\n".join(p for p in parts if p)
 
 
 def _join_non_empty(parts: Iterable[Optional[str]], sep: str = "\n\n") -> str:
-    cleaned = [str(p).strip() for p in parts if p is not None and str(p).strip()]
+    cleaned = [_format_messages(p) for p in parts if p is not None]
     return sep.join(cleaned)
 
 
-def _extract_choices(row: Dict[str, Any]) -> Optional[List[str]]:
+def clean_text(text: str) -> str:
+    text = html.unescape(text)
+    text = "".join(c for c in text if c in "\t\n\r" or unicodedata.category(c) not in {"Cc", "Cf"})
+    return unicodedata.normalize("NFC", text).strip()
+
+
+def has_media(value: Any) -> bool:
+    if isinstance(value, (list, tuple)):
+        return any(has_media(v) for v in value)
+    if not isinstance(value, dict):
+        return False
+    if value.get("type") in ("image", "image_url", "input_image", "audio", "video"):
+        return True
+    for key, item in value.items():
+        if re.fullmatch(r"(images?|img|figures?|audio|video)([ _]?(url|path|bytes|data|\d+))?", str(key), re.I):
+            if item is not None and item is not False and (not isinstance(item, (list, dict, bytes, str)) or len(item)):
+                return True
+        if has_media(item):
+            return True
+    return False
+
+
+def _option(value):
+    return "" if value is None else clean_text(str(value))
+
+
+def _reference(spec, row, choices, answer):
+    """Map supported MCQ encodings to a zero-based index without guessing invalid labels."""
+    if not choices:
+        return None, answer
+    labels = [chr(65 + i) for i in range(len(choices))]
+    for field in ("choices", "options"):
+        options = row.get(field)
+        if isinstance(options, dict):
+            if "text" in options:
+                if isinstance(options.get("label"), list):
+                    labels = [str(label) for label in options["label"]]
+            else:
+                labels = sorted(options)
+    idx = None
+    if isinstance(row.get("mc1_targets"), dict):
+        flags = row["mc1_targets"].get("labels", [])
+        if isinstance(flags, list) and flags.count(1) == 1:
+            idx = flags.index(1)
+    elif row.get("cop") is not None or row.get("answer_index") is not None:
+        raw = row["cop"] if row.get("cop") is not None else row["answer_index"]
+        idx = int(raw) if str(raw).isdecimal() else -1
+    elif spec.key == "winogrande" and answer and answer.isdecimal():
+        idx = int(answer) - 1
+    elif (spec.key.startswith("mmlu") or spec.key == "hellaswag" or isinstance(row.get("answer"), int)) and answer and answer.isdecimal():
+        idx = int(answer)
+    elif ("answerKey" in row or spec.key.startswith("mmlu")) and answer in labels:
+        idx = labels.index(answer)
+    elif "label" in row and isinstance(row.get("options"), dict) and answer in labels:
+        idx = labels.index(answer)
+    elif answer in choices:
+        idx = choices.index(answer)
+    elif answer in labels:
+        idx = labels.index(answer)
+    elif row.get("answer_idx") in labels:
+        idx = labels.index(row["answer_idx"])
+    if idx is None or not 0 <= idx < len(choices):
+        return None, None
+    return idx, choices[idx]
+
+
+def _shuffled(options: list, prompt: str) -> List[str]:
+    # Start from a canonical order so source position cannot encode the label.
+    choices = sorted(_option(x) for x in options)
+    random.Random(prompt).shuffle(choices)
+    return choices
+
+
+def _extract_choices(row: Dict[str, Any], prompt: str) -> Optional[List[str]]:
     """Extract multiple-choice options from common Hugging Face benchmark formats."""
     # Standard list fields: `choices`, `options`, `endings`
     for field_name in ("choices", "options", "endings"):
         val = row.get(field_name)
         if val is None:
             continue
-        if isinstance(val, list) and val:
-            return [str(x) for x in val]
+        if isinstance(val, list):
+            return [_option(x) for x in val]
         if isinstance(val, dict):
             # AI2-ARC format: {"label": ["A", ...], "text": ["...", ...]}
             if "text" in val and isinstance(val["text"], list):
-                return [str(x) for x in val["text"]]
+                return [_option(x) for x in val["text"]]
             # MedQA dict format: {"A": "...", "B": "..."}
             if all(isinstance(k, str) for k in val.keys()):
-                return [f"{k}: {v}" for k, v in sorted(val.items())]
+                return [_option(v) for k, v in sorted(val.items())]
 
     # MedMCQA format: opa, opb, opc, opd
     if all(k in row for k in ("opa", "opb", "opc", "opd")):
-        return [str(row[k]) for k in ("opa", "opb", "opc", "opd") if row[k] is not None]
+        return [_option(row[k]) for k in ("opa", "opb", "opc", "opd")]
 
     # LongBench-v2 format: choice_A .. choice_D
     if any(k in row for k in ("choice_A", "choice_B")):
-        return [str(row[k]) for k in ("choice_A", "choice_B", "choice_C", "choice_D") if row.get(k) is not None]
+        return [_option(row[k]) for k in ("choice_A", "choice_B", "choice_C", "choice_D") if k in row]
 
     # WinoGrande format: option1, option2
     if "option1" in row and "option2" in row:
-        return [str(row["option1"]), str(row["option2"])]
+        return [_option(row["option1"]), _option(row["option2"])]
 
     # GPQA format: Correct Answer + Incorrect Answer 1..3
     if "Correct Answer" in row and "Incorrect Answer 1" in row:
         opts = [
             row.get("Correct Answer"),
             row.get("Incorrect Answer 1"),
-            row.get("Incorrect Answer 2"),
-            row.get("Incorrect Answer 3"),
+            *(row[k] for k in ("Incorrect Answer 2", "Incorrect Answer 3") if k in row),
         ]
-        return [str(x) for x in opts if x is not None]
+        return _shuffled(opts, prompt)
 
     # SciQ format: correct_answer + distractor1..3
     if "correct_answer" in row and "distractor1" in row:
@@ -222,21 +310,24 @@ def _extract_choices(row: Dict[str, Any]) -> Optional[List[str]]:
             row.get("distractor2"),
             row.get("distractor3"),
         ]
-        return [str(x) for x in opts if x is not None]
+        return _shuffled(opts, prompt)
 
     # LAB-Bench format: ideal + distractors
     if "ideal" in row and isinstance(row.get("distractors"), list):
-        return [str(row["ideal"])] + [str(d) for d in row["distractors"]]
+        return _shuffled([row["ideal"], *row["distractors"]], prompt)
 
     # TruthfulQA multiple_choice format
     if isinstance(row.get("mc1_targets"), dict) and isinstance(row["mc1_targets"].get("choices"), list):
-        return [str(x) for x in row["mc1_targets"]["choices"]]
+        return [_option(x) for x in row["mc1_targets"]["choices"]]
 
     return None
 
 
 def _extract_prompt(spec: DatasetSpec, row: Dict[str, Any]) -> str:
     """Extract the user-facing prompt string across all Group 1 dataset formats."""
+    for key in ("question", "Question"):
+        if key in row and not _format_messages(row[key]):
+            raise InvalidPrompt(f"empty {key}")
     # SVAMP: Body + Question
     if "Body" in row and "Question" in row:
         return _join_non_empty([row.get("Body"), row.get("Question")])
@@ -249,30 +340,32 @@ def _extract_prompt(spec: DatasetSpec, row: Dict[str, Any]) -> str:
     if "context" in row and "question" in row:
         ctx = row["context"]
         if isinstance(ctx, dict) and isinstance(ctx.get("contexts"), list):
-            ctx_text = "\n".join(str(c) for c in ctx["contexts"])
+            ctx_text = "\n".join(_format_messages(c) for c in ctx["contexts"])
         elif isinstance(ctx, dict) and isinstance(ctx.get("sentences"), list):
             # HotpotQA distractor context
             titles = ctx.get("title") or []
             sents = ctx.get("sentences") or []
             blocks = []
             for idx, sent_list in enumerate(sents):
-                title = titles[idx] if idx < len(titles) else f"Doc {idx + 1}"
-                body = " ".join(str(s) for s in sent_list) if isinstance(sent_list, list) else str(sent_list)
+                title = _format_messages(titles[idx]) if idx < len(titles) else f"Doc {idx + 1}"
+                body = " ".join(_format_messages(s) for s in sent_list) if isinstance(sent_list, list) else _format_messages(sent_list)
                 blocks.append(f"### {title}\n{body}")
             ctx_text = "\n\n".join(blocks)
         else:
-            ctx_text = str(ctx)
-        return _join_non_empty([ctx_text, f"Question: {row['question']}"])
+            ctx_text = _format_messages(ctx)
+        return _join_non_empty([ctx_text, f"Question: {_format_messages(row['question'])}"])
 
     # LongBench / FinQA / SciQ / HaluEval with context/support/knowledge + input/question
     if "context" in row and "input" in row:
-        return _join_non_empty([str(row["context"]), str(row["input"])])
+        if not _format_messages(row["input"]):
+            raise InvalidPrompt("empty input")
+        return _join_non_empty([row["context"], row["input"]])
     if "knowledge" in row and "question" in row:
-        return _join_non_empty([f"Knowledge: {row['knowledge']}", f"Question: {row['question']}"])
+        return _join_non_empty([f"Knowledge: {_format_messages(row['knowledge'])}", f"Question: {_format_messages(row['question'])}"])
     if "document" in row and "summary" in row:
-        return _join_non_empty([f"Document: {row['document']}", f"Summary: {row['summary']}"])
+        return _join_non_empty([f"Document: {_format_messages(row['document'])}", f"Summary: {_format_messages(row['summary'])}"])
     if "dialogue_history" in row and "response" in row:
-        return _join_non_empty([f"Dialogue: {row['dialogue_history']}", f"Response: {row['response']}"])
+        return _join_non_empty([f"Dialogue: {_format_messages(row['dialogue_history'])}", f"Response: {_format_messages(row['response'])}"])
     if "support" in row and "question" in row:
         return _join_non_empty([row.get("support"), row.get("question")])
 
@@ -300,12 +393,13 @@ def _extract_prompt(spec: DatasetSpec, row: Dict[str, Any]) -> str:
     ):
         val = row.get(field_name)
         if val is not None:
-            formatted = _format_messages(val) if isinstance(val, (list, dict)) else str(val).strip()
+            if spec.task_type in {"code_gen", "swe", "tool_use"} and isinstance(val, str) and val.strip():
+                return val
+            formatted = _format_messages(val)
             if formatted:
                 return formatted
 
-    # Last-resort fallback: serialize compact JSON of the row (excluding huge binary/image data)
-    return json.dumps(to_jsonable(row), ensure_ascii=False)[:4000]
+    raise InvalidPrompt("missing or unsupported prompt")
 
 
 def _extract_answer(row: Dict[str, Any], choices: Optional[List[str]]) -> Optional[str]:
@@ -351,10 +445,37 @@ def _extract_answer(row: Dict[str, Any], choices: Optional[List[str]]) -> Option
         if field_name in {"cop", "label", "answer_index"} and isinstance(val, int) and choices:
             if 0 <= val < len(choices):
                 return f"{val} ({choices[val]})"
+        if field_name in {"canonical_solution", "code", "patch"} and isinstance(val, str) and val.strip():
+            return val
         text = str(val).strip()
         if text:
             return text
     return None
+
+
+def _svamp_number(node):
+    """Evaluate only the numeric arithmetic used by SVAMP. Never execute dataset code."""
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return float(node.value)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_svamp_number(node.operand)
+    if isinstance(node, ast.BinOp):
+        operations = {ast.Add: operator.add, ast.Sub: operator.sub,
+                      ast.Mult: operator.mul, ast.Div: operator.truediv}
+        if type(node.op) in operations:
+            return operations[type(node.op)](_svamp_number(node.left), _svamp_number(node.right))
+    raise ValueError("unsupported arithmetic")
+
+
+def _validate_svamp(row):
+    try:
+        expr = ast.parse(row["Equation"].strip(), mode="eval")
+        expected = _svamp_number(expr.body)
+        actual = float(row["Answer"])
+    except (ArithmeticError, AttributeError, KeyError, RecursionError, SyntaxError, TypeError, ValueError) as exc:
+        raise InvalidPrompt("unreadable SVAMP arithmetic") from exc
+    if not math.isclose(expected, actual, abs_tol=1e-6, rel_tol=1e-6):
+        raise InvalidPrompt("SVAMP equation and answer disagree")
 
 
 def normalize_record(
@@ -365,11 +486,61 @@ def normalize_record(
     split_name: str,
     index: int,
     source_file: Optional[str] = None,
+    min_tokens: int = 1,
+    max_tokens: int = 131072,
 ) -> Dict[str, Any]:
     """Convert a raw dataset row into the canonical normalized dictionary."""
-    choices = _extract_choices(row)
+    if has_media(row):
+        raise InvalidPrompt("multimodal")
+    original = row
+    if spec.key == "svamp" and "Equation" in row:
+        _validate_svamp(row)
+    if spec.key == "medqa":
+        if isinstance(row.get("data"), dict):
+            data = row["data"]
+            opts = data.get("Options") or {}
+            key = data.get("Correct Option")
+            if not isinstance(opts, dict) or key not in opts or opts[key] != data.get("Correct Answer"):
+                raise InvalidPrompt("inconsistent MedQA label")
+            row = dict(question=data.get("Question"), options=opts, answer_index=sorted(opts).index(key))
+        elif "sent1" in row:
+            row = dict(question=_join_non_empty([row["sent1"], row.get("sent2")]),
+                       choices=[row.get(f"ending{i}") for i in range(4)], answer_index=row.get("label"))
+    elif spec.key == "physics_yale":
+        row = dict(question=row.get("questions"), final_answer=row.get("final_answers"))
+    elif spec.key == "ugphysics":
+        row = dict(row, final_answer=row.get("answers"))
+    elif spec.key == "sciq":
+        # Support passages often state the answer verbatim. Keep them in metadata only.
+        row = {k: v for k, v in row.items() if k != "support"}
     prompt = _extract_prompt(spec, row)
+    code = spec.task_type in {"code_gen", "swe", "tool_use"} or "`" in prompt
+    if not code:
+        prompt = clean_text(prompt)
+    if len(prompt.strip()) < 2:
+        raise InvalidPrompt("prompt too short")
+    if not code and re.search(r"(?i)\b(?:see|refer to|shown in) (?:the )?(?:figure|image|diagram)\b|<image>|!\[.*?\]\(", prompt):
+        raise InvalidPrompt("possible missing image")
+    tokens = sum(1 for _ in re.finditer(r"\w+|[^\w\s]", prompt))
+    if not min_tokens <= tokens <= max_tokens:
+        raise InvalidPrompt("prompt token count out of range")
+    choices = _extract_choices(row, prompt)
+    if choices is not None:
+        if len(choices) < 2 or not all(choices):
+            raise InvalidPrompt("empty or insufficient choices")
+        if len({" ".join(x.split()) for x in choices}) != len(choices):
+            raise InvalidPrompt("duplicate choices")
     answer = _extract_answer(row, choices)
+    if answer and not code:
+        answer = clean_text(answer) or None
+    if spec.key == "medmcqa" and row.get("cop") == -1:
+        answer = None
+    answer_index, answer_text = _reference(spec, row, choices, answer)
+    if spec.key == "gsm8k" and answer and "####" in answer:
+        answer_text = answer.rsplit("####", 1)[1].strip() or None
+    if spec.task_type == "mcq" and not choices:
+        answer_text = None
+    status = "ok" if answer_text else ("unresolved" if answer else "missing")
     difficulty, difficulty_label = resolve_difficulty(
         spec=spec,
         row=row,
@@ -381,7 +552,7 @@ def normalize_record(
     record_id = f"{spec.key}:{cfg_tag}:{split_name}:{index}"
 
     # Keep raw fields in metadata (sanitized so images/bytes never break JSONL serialization)
-    sanitized_meta = to_jsonable(row)
+    sanitized_meta = to_jsonable(original)
     if source_file:
         sanitized_meta["_source_file"] = source_file
 
@@ -400,5 +571,9 @@ def normalize_record(
         "prompt": prompt,
         "choices": choices,
         "answer": answer,
+        "answer_index": answer_index,
+        "answer_text": answer_text,
+        "answer_status": status,
+        "prompt_tokens": tokens,
         "metadata": sanitized_meta,
     }

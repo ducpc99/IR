@@ -1,0 +1,91 @@
+{
+  "seed": 42,
+  "sources": {
+    "medquad.parquet": {
+      "url": "https://huggingface.co/datasets/lavita/MedQuAD/resolve/84ea67f83cec9692ad254eaa02c9731b24ecfe4c/data/train-00000-of-00001-e36383d177026d53.parquet",
+      "sha256": "a84b7aa9b8651d787be8675f3817d6ce2deeedffd01b644270c2c0f6fa52575b"
+    },
+    "ncert0.parquet": {
+      "url": "https://huggingface.co/datasets/vibhuiitj/Exercise-Synthetic-split-ncert-chapter-mapped_filtered_difficulty_scored/resolve/b81cf5c321127fa84d446f6f23ec44d6dd156c10/data/train-00000-of-00005.parquet",
+      "sha256": "134f4b9e085717bb52e1a0e4aa78d62b1f937d3a4455f6a04934f748482364f3"
+    },
+    "physics.jsonl": {
+      "url": "https://huggingface.co/datasets/TerryJCZhang/OpenSciReasoning-Physics-20K/resolve/4f160acaaabc6ebae25fe0113918f20eca99de67/data/train.jsonl",
+      "sha256": "f23dd9f42b069563d1712848afdcd7ea68705763b56327d9ce4551b3459cd750"
+    },
+    "biology.jsonl": {
+      "url": "https://huggingface.co/datasets/TerryJCZhang/OpenSciReasoning-Biology-20K/resolve/add8c0cc0584513e2f4bf4982a06f75461d30da9/data/train.jsonl",
+      "sha256": "4574af9379dedcaa9b6a763f0c286f313c502ab8daa74d40a286496a07aa6865"
+    },
+    "chemistry.jsonl": {
+      "url": "https://huggingface.co/datasets/TerryJCZhang/OpenSciReasoning-Chemistry-20K/resolve/d9cbe3bd11926ef81ca648b418bad8b73e031d63/data/train.jsonl",
+      "sha256": "3f5afa8e3b496c477616f77289b787a47f0d26395e08e569d35c4da78ac41ff8"
+    }
+  },
+  "science": {
+    "physics": {
+      "read": 19268,
+      "parsed": 18471
+    },
+    "biology": {
+      "read": 19685,
+      "parsed": 18808
+    },
+    "chemistry": {
+      "read": 19134,
+      "parsed": 16670
+    }
+  },
+  "excluded": {
+    "format_or_template": 396,
+    "shared_13gram": 8387,
+    "exact": 4
+  },
+  "splits": {
+    "train": {
+      "total": 24000,
+      "by_domain": {
+        "medicine": 4800,
+        "math": 4800,
+        "chemistry_stem": 4800,
+        "physics": 4800,
+        "biology": 4800
+      }
+    },
+    "validation": {
+      "total": 3000,
+      "by_domain": {
+        "chemistry_stem": 600,
+        "biology": 600,
+        "physics": 600,
+        "math": 600,
+        "medicine": 600
+      }
+    },
+    "test": {
+      "total": 3000,
+      "by_domain": {
+        "math": 600,
+        "physics": 600,
+        "chemistry_stem": 600,
+        "medicine": 600,
+        "biology": 600
+      }
+    }
+  },
+  "by_dataset": {
+    "hendrycks_math": 3279,
+    "gsm8k": 1631,
+    "svamp": 91,
+    "ncert": 999,
+    "pubmedqa": 534,
+    "medquad": 1466,
+    "medmcqa": 2000,
+    "medqa": 2000,
+    "osr_physics": 6000,
+    "osr_biology": 6000,
+    "sciq": 2000,
+    "osr_chemistry": 4000
+  },
+  "per_domain": 6000
+}
