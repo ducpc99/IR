@@ -42,7 +42,6 @@
 | Trung bình | **MedMCQA** | `openlifescienceai/medmcqa` | Kho lớn đề thi đầu vào y khoa, phù hợp tạo tập train cho router. |
 | Trung bình | **MMLU (Medicine)** | `cais/mmlu` (`clinical_knowledge`, `college_medicine`, `medical_genetics`) | Kiến thức y học cơ sở & lâm sàng cơ bản. |
 | Trung bình–Khó | **MedQA (USMLE)** | `openlifescienceai/medqa` | Đề thi chứng chỉ hành nghề y khoa Mỹ; chuẩn đánh giá chẩn đoán lâm sàng. |
-| Trung bình–Khó | **BioASQ** | `bigbio/bioasq_task_b` | Hỏi đáp y sinh học chuyên sâu. |
 | Khó | **MedXpertQA** | `TsinghuaC3I/MedXpertQA` (nhánh `Text`) | Thiết kế thay thế MedQA đã dần bão hòa, lập luận chuyên khoa sâu. |
 | Khó (Mở) | **HealthBench** | `openai/healthbench` | Đánh giá hội thoại y tế mở theo rubric bác sĩ. |
 
@@ -61,14 +60,12 @@
 | Khó | **LiveCodeBench** | `PrimeIntellect/LiveCodeBench-v5` | Bài lập trình thi đấu chống data contamination (LeetCode, AtCoder, Codeforces). |
 | Khó | **SWE-bench Verified** | `SWE-bench/SWE-bench_Verified` | Sửa lỗi repository thực tế ở mức kỹ thuật phần mềm. |
 
-#### G. Suy luận logic, Tuân thủ chỉ dẫn, Tool Use & Long-Context
+#### G. Suy luận logic, Chat mở & Long-Context
 | Nhóm năng lực | Dataset | Nguồn / Hugging Face ID | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | Thường thức (Dễ) | **HellaSwag** / **WinoGrande** | `Rowan/hellaswag`, `allenai/winogrande` | Baseline suy luận thường thức cơ bản. |
 | Suy luận (TB–Khó) | **BBH** / **MuSR** | `lukaemon/bbh`, `TAUR-Lab/MuSR` | Thuộc bộ lõi Open LLM Leaderboard v2, lập luận đa bước. |
-| Instruction Following | **IFEval** | `google/IFEval` | Kiểm tra tuân thủ ràng buộc định dạng, chấm tự động rule-based, nhạy quantization. |
-| Chat mở (Khó) | **Arena-Hard** / **WildBench** | `lmarena-ai/arena-hard-auto`, `allenai/WildBench` | Đại diện prompt hội thoại thực tế phức tạp (chấm bằng LLM-as-a-Judge). |
-| Tool Use / Agent | **BFCL** | `gorilla-llm/Berkeley-Function-Calling-Leaderboard` | Đánh giá gọi hàm/JSON schema (Simple → Parallel/Multi-turn), rất nhạy quantization. |
+| Chat mở (Khó) | **Arena-Hard** / **WildBench** | `lmarena-ai/arena-hard-auto-v0.1`, `allenai/WildBench` | Đại diện prompt hội thoại thực tế phức tạp (chấm bằng LLM-as-a-Judge). |
 | RAG / Multi-hop | **TriviaQA** / **HotpotQA** | `mandarjoshi/trivia_qa`, `hotpotqa/hotpot_qa` | Truy hồi tri thức & hỏi đáp đa bước. |
 | Long-Context | **RULER** / **LongBench v2** | `rbiswasfc/ruler`, `zai-org/LongBench`, `zai-org/LongBench-v2` | Đánh giá ngữ cảnh dài, routing theo độ dài context & kiểm tra nén KV-cache. |
 
@@ -110,55 +107,15 @@
 | Multi-turn & Prefix Caching | **LMSYS-Chat-1M** / **WildChat** | `lmsys/lmsys-chat-1m`, `allenai/WildChat-1M` | 1 triệu hội thoại thực tế, test prefix caching & KV-cache pressure. |
 | Performance Prediction | **Azure LLM Inference Trace** | `AzureLLMInferenceDataset2023` (dùng trong **Splitwise** & **Vidur**) | Trace production (timestamp, input/output token lengths) dùng làm đầu vào cho simulator/predictive model dự đoán hiệu năng. |
 | Quantization Sanity Check | **WikiText-2** | `Salesforce/wikitext` (`wikitext-2-raw-v1`) | Đo nhanh Perplexity (PPL) để phát hiện mô hình nén bị vỡ trọng số. |
-| Quantization Sensitive Suite | *(Tổ hợp chọn lọc)* | `IFEval`, `BFCL`, `GSM-HARD`, `MATH-500`, `MMLU-Pro`, `RULER` | Các tập tụt điểm rõ nhất khi nén FP8 / AWQ / GPTQ / INT4 hoặc nén KV-cache. |
+| Quantization Sensitive Suite | *(Tổ hợp chọn lọc)* | `GSM-HARD`, `MATH-500`, `MMLU-Pro`, `RULER`, `BigCodeBench` | Các tập tụt điểm rõ nhất khi nén FP8 / AWQ / GPTQ / INT4 hoặc nén KV-cache. |
 
 ---
 
 ### 4. Lộ trình tải dữ liệu đề xuất (3 giai đoạn)
 1. **Giai đoạn 1 — Core STEM & Routing cơ bản:**
-   * Toán (`GSM8K`, `GSM-HARD`, `MATH`, `AIME`) + Vật lý (`MMLU Physics`, `UGPhysics`, `PHYSICS`) + Sinh học (`SciQ`/`MMLU Biology`, `MMLU-Pro Biology`, `GPQA Diamond`) + Y tế (`PubMedQA`/`MedMCQA`, `MedQA`, `MedXpertQA`).
+   * Toán (`GSM8K`, `GSM-HARD`, `MATH`, `AIME`) + Vật lý (`MMLU Physics`, `UGPhysics`, `PHYSICS`) + Sinh học (`SciQ`/`MMLU Biology`, `MMLU-Pro Biology`, `LAB-Bench`, `GPQA Diamond`) + Y tế (`PubMedQA`/`MedMCQA`, `MedQA`, `MedXpertQA`).
    * Routing: `RouterBench`, `SPROUT` (train/baseline) và `RouterArena` (chỉ hold-out eval).
 2. **Giai đoạn 2 — Phủ rộng Production API:**
-   * Bổ sung Coding (`HumanEval`, `BigCodeBench`, `LiveCodeBench`), Reasoning & Chat (`BBH`, `IFEval`, `Arena-Hard`), Tool Use (`BFCL`), Long-Context (`RULER`/`LongBench-v2`), Factuality (`SimpleQA`) và Phi-STEM (`MMLU-Pro`, `LegalBench`, `FinQA`).
-3. **Giai đoạn 3 — Full Benchmark Engine (Serving & Prediction):**
-   * Bổ sung `ShareGPT`, `BurstGPT`, `Azure LLM Inference Trace`, `LMSYS-Chat-1M` (cho vLLM performance benchmark & simulator/predictive model kiểu Vidur) và `WikiText-2` (cho kiểm tra nhanh quantization).
-
----
-
- Hugging Face ID | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| **Chỉ dùng Eval** | **RouterArena** | `RouteWorks/RouterArena` | 8.400 câu, 9 domain (Dewey Decimal), phân tầng theo Bloom's Taxonomy. **Tuyệt đối không dùng để train/calibration.** |
-| Train / Baseline | **RouterBench** | `withmartian/routerbench` | Có sẵn ma trận output, độ chính xác và chi phí của nhiều LLM. |
-| Train / Baseline | **CARROT / SPROUT** | `CARROT-LLM-Routing/SPROUT` | Dữ liệu routing hiện đại tối ưu đánh đổi chất lượng – chi phí. |
-| Train / Baseline | **EmbedLLM** | `RZ412/EmbedLLM` | Hỗ trợ học embedding biểu diễn năng lực từng model. |
-| Train / Baseline | **RouteLLM** | `routellm/gpt4_judge_battles`, `routellm/mmlu_battles` | Dữ liệu đối đầu (preference/battles) cho routing model mạnh vs yếu. |
-| Benchmark mở rộng | **LLMRouterBench** | GitHub `ynulihao/LLMRouterBench` | >400k mẫu từ 21 dataset trên 33 model, có đánh giá **latency-aware** & cost–accuracy. |
-| Dữ liệu quy mô lớn | **RouterEval** | `linggm/RouterEval` | >200 triệu bản ghi đánh giá trên 12 benchmark từ >8.500 LLM. |
-| Tham chiếu điểm chuẩn | **Open LLM Leaderboard v2** | `open-llm-leaderboard/results`, `open-llm-leaderboard/requests` | Log sẵn 6 benchmark (`MMLU-Pro`, `GPQA`, `MuSR`, `MATH`, `IFEval`, `BBH`) cho hàng nghìn model gốc & quantized. |
-
-*(Tham khảo thêm phương pháp gán nhãn per-query correctness của bộ `Nine-by-30k` / `Nine-by-300k` trong bài **The Routing Plateau** khi tự tạo nhãn trên đúng pool model của Token Factory.)*
-
----
-
-### 3. Nhóm Serving Workload, Trace & Quantization Datasets
-*Phục vụ: Provider Routing + Performance Benchmark + Performance Prediction + Quantization Degradation.*
-
-| Mục đích | Dataset | Nguồn / Hugging Face ID | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| Serving Benchmark (vLLM) | **ShareGPT** | `anon8231489123/ShareGPT_Vicuna_unfiltered` hoặc `RyokoAI/ShareGPT52K` | Chuẩn mặc định của `vllm bench serve`, đo TTFT, TPOT, throughput, PagedAttention. |
-| Burstiness & Provider Routing | **BurstGPT** | `lzzmm/BurstGPT` | Trace request thực từ Azure OpenAI có tính bùng nổ tải theo thời gian. |
-| Multi-turn & Prefix Caching | **LMSYS-Chat-1M** / **WildChat** | `lmsys/lmsys-chat-1m`, `allenai/WildChat-1M` | 1 triệu hội thoại thực tế, test prefix caching & KV-cache pressure. |
-| Performance Prediction | **Azure LLM Inference Trace** | `AzureLLMInferenceDataset2023` (dùng trong **Splitwise** & **Vidur**) | Trace production (timestamp, input/output token lengths) dùng làm đầu vào cho simulator/predictive model dự đoán hiệu năng. |
-| Quantization Sanity Check | **WikiText-2** | `Salesforce/wikitext` (`wikitext-2-raw-v1`) | Đo nhanh Perplexity (PPL) để phát hiện mô hình nén bị vỡ trọng số. |
-| Quantization Sensitive Suite | *(Tổ hợp chọn lọc)* | `IFEval`, `BFCL`, `GSM-HARD`, `MATH-500`, `MMLU-Pro`, `RULER` | Các tập tụt điểm rõ nhất khi nén FP8 / AWQ / GPTQ / INT4 hoặc nén KV-cache. |
-
----
-
-### 4. Lộ trình tải dữ liệu đề xuất (3 giai đoạn)
-1. **Giai đoạn 1 — Core STEM & Routing cơ bản:**
-   * Toán (`GSM8K`, `GSM-HARD`, `MATH`, `AIME`) + Vật lý (`MMLU Physics`, `UGPhysics`, `PHYSICS`) + Sinh học (`SciQ`/`MMLU Biology`, `MMLU-Pro Biology`, `GPQA Diamond`) + Y tế (`PubMedQA`/`MedMCQA`, `MedQA`, `MedXpertQA`).
-   * Routing: `RouterBench`, `SPROUT` (train/baseline) và `RouterArena` (chỉ hold-out eval).
-2. **Giai đoạn 2 — Phủ rộng Production API:**
-   * Bổ sung Coding (`HumanEval`, `BigCodeBench`, `LiveCodeBench`), Reasoning & Chat (`BBH`, `IFEval`, `Arena-Hard`), Tool Use (`BFCL`), Long-Context (`RULER`/`LongBench-v2`), Factuality (`SimpleQA`) và Phi-STEM (`MMLU-Pro`, `LegalBench`, `FinQA`).
+   * Bổ sung Coding (`HumanEval`, `BigCodeBench`, `LiveCodeBench`), Reasoning & Chat (`BBH`, `MuSR`, `Arena-Hard`, `WildBench`), Long-Context (`RULER`/`LongBench-v2`), Factuality (`SimpleQA`) và Phi-STEM (`MMLU-Pro`, `LegalBench`, `FinQA`).
 3. **Giai đoạn 3 — Full Benchmark Engine (Serving & Prediction):**
    * Bổ sung `ShareGPT`, `BurstGPT`, `Azure LLM Inference Trace`, `LMSYS-Chat-1M` (cho vLLM performance benchmark & simulator/predictive model kiểu Vidur) và `WikiText-2` (cho kiểm tra nhanh quantization).

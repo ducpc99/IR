@@ -254,6 +254,9 @@ def _crawl_via_hf_snapshot(
     for data_file in sorted(raw_dir.rglob("*")):
         if not data_file.is_file() or data_file.suffix.lower() not in {".json", ".jsonl"}:
             continue
+        rel_parts = data_file.relative_to(raw_dir).parts
+        if any(part.startswith(".") for part in rel_parts):
+            continue
         rel_name = str(data_file.relative_to(raw_dir))
         low = rel_name.lower()
         # Skip metadata/config/answer-only helper manifests

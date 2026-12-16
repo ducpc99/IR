@@ -127,13 +127,13 @@ class TestNormalizer(unittest.TestCase):
         self.assertIn("Study showed efficacy.", p_rec["prompt"])
         self.assertEqual(p_rec["answer"], "yes")
 
-    def test_bfcl_filename_difficulty(self) -> None:
-        spec = DATASET_BY_KEY["bfcl"]
-        r_easy = normalize_record(spec, {"question": [[{"role": "user", "content": "Call f"}]]}, spec.repo_id, "s", "snapshot", 0, "BFCL_v3_simple.json")
-        r_hard = normalize_record(spec, {"question": [[{"role": "user", "content": "Call f"}]]}, spec.repo_id, "m", "snapshot", 1, "BFCL_v3_multi_turn_base.json")
+    def test_snapshot_filename_difficulty(self) -> None:
+        spec = DATASET_BY_KEY["healthbench"]
+        r_easy = normalize_record(spec, {"prompt": [{"role": "user", "content": "Hi"}]}, spec.repo_id, "s", "snapshot", 0, "eval_simple.jsonl")
+        r_hard = normalize_record(spec, {"prompt": [{"role": "user", "content": "Hi"}]}, spec.repo_id, "m", "snapshot", 1, "eval_multi_turn_base.jsonl")
         self.assertEqual(r_easy["difficulty"], "easy")
         self.assertEqual(r_hard["difficulty"], "hard")
-        self.assertIn("Call f", r_easy["prompt"])
+        self.assertIn("Hi", r_easy["prompt"])
 
     def test_row_filter_and_image_sanitization(self) -> None:
         self.assertTrue(matches_row_filter({"category": "Biology"}, {"category": ["biology"]}))

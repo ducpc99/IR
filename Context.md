@@ -35,7 +35,7 @@ source .venv/bin/activate
 
 ### 2. Kiểm tra danh mục, Dry-run & Unit test
 ```bash
-# Xem toàn bộ 61 cấu hình dataset (8 nhóm A–H), key, độ khó và trạng thái gated
+# Xem toàn bộ 58 cấu hình dataset (8 nhóm A–H), key, độ khó và trạng thái gated
 python scripts/crawl_domain_datasets.py --list
 
 # Xem trước kế hoạch tải Giai đoạn 1 (không kết nối mạng)
@@ -60,10 +60,10 @@ python scripts/crawl_domain_datasets.py --domains math physics biology medicine 
 python scripts/crawl_domain_datasets.py --domains coding reasoning_instruction_tools_longctx --merge
 
 # Tải chỉ định một vài dataset cụ thể hoặc lọc theo độ khó (easy | medium | hard)
-python scripts/crawl_domain_datasets.py --datasets gsm8k math_500 ugphysics humaneval ifeval
+python scripts/crawl_domain_datasets.py --datasets gsm8k math_500 ugphysics humaneval bbh
 python scripts/crawl_domain_datasets.py --domains math --difficulties hard
 
-# Tải toàn bộ 8 nhóm A–H (kèm HF_TOKEN cho các repo gated: GPQA, LAB-Bench, HLE, WildGuardMix)
+# Tải toàn bộ 8 nhóm A–H (kèm HF_TOKEN cho các repo gated: GPQA, HLE, WildGuardMix)
 export HF_TOKEN=hf_xxxxxxxxxxxxx
 python scripts/crawl_domain_datasets.py --merge
 
@@ -76,4 +76,19 @@ python scripts/crawl_domain_datasets.py --stage 1 --overwrite --save-raw --merge
 * `data/domain/<domain>/<dataset_key>/metadata.json` — thống kê số bản ghi, phân bố độ khó, trạng thái tải.
 * `data/domain/manifest.json` — báo cáo tổng hợp toàn đợt chạy.
 * `data/domain/all_normalized.jsonl` — file gộp toàn bộ (đã tự khử trùng lặp khi dùng `--merge`).
+
+### 5. Ghi chú rà soát dữ liệu & các Dataset đã loại bỏ / Gated
+* **3 dataset đã loại bỏ khỏi registry & ổ đĩa do lỗi link/định dạng trên Hugging Face:**
+  1. `bioasq` (`bigbio/bioasq_task_b`) — Dùng loading script BigBio cũ chia config lẻ theo năm và yêu cầu tải file gốc thủ công; nhóm Y tế đã có sẵn >215k mẫu sạch từ `PubMedQA`, `MedMCQA`, `MMLU Medicine`, `MedQA`, `MedXpertQA`, `HealthBench`.
+  2. `ifeval` (`google/IFEval`) — Repo dùng kiểu Arrow feature mới `'Json'` trong metadata không tương thích với `datasets < 4.0` (`ValueError: Feature type 'Json' not found`).
+  3. `bfcl` (`gorilla-llm/Berkeley-Function-Calling-Leaderboard`) — Repo Hugging Face không chứa file Parquet/JSONL dữ liệu chuẩn (`DataFilesNotFoundError`), khiến snapshot chỉ chứa file metadata cây thư mục.
+* **Các repo đã tinh chỉnh tự động:**
+  * `arena_hard`: Chuyển link chính sang `lmarena-ai/arena-hard-auto-v0.1` (500 mẫu chuẩn Parquet, do repo gốc `lmarena-ai/arena-hard-auto` lỗi schema generate).
+  * `healthbench` (`openai/healthbench`): Tải qua `snapshot_download` (39.182 mẫu sạch); đã cập nhật crawler bỏ qua thư mục ẩn `.cache/` khi quét snapshot.
+  * `lab_bench` (`futurehouse/lab-bench`): Tải công khai bình thường (1.542 mẫu text-only), đã bỏ cờ `gated`.
+* **4 cấu hình Gated (link sống, chỉ tải khi accept điều khoản trên web & có `HF_TOKEN`; dùng `--skip-gated` nếu bỏ qua):**
+  * `gpqa_diamond_biology` & `gpqa_diamond` (`Idavidrein/gpqa`)
+  * `hle` (`cais/hle`)
+  * `wildguardmix` (`allenai/wildguardmix`)
+* **Thống kê bộ dữ liệu sạch hiện có (`data/domain/`):** 54/54 cấu hình non-gated tải thành công (`status = ok`), tổng cộng **888.403** bản ghi riêng lẻ → **724.575** bản ghi sau khi gộp & khử trùng lặp trong `data/domain/all_normalized.jsonl` (`easy`: 242.339 | `medium`: 373.911 | `hard`: 108.325).
 
