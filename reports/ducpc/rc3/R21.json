@@ -1,0 +1,81 @@
+{
+  "approved": {
+    "by_domain": {},
+    "domains": {},
+    "mcq": 0,
+    "n": 0,
+    "observed_ungraded_fraction": null
+  },
+  "rc1": {
+    "by_domain": {
+      "biology": 5761,
+      "chemistry_stem": 5879,
+      "medicine": 3955,
+      "physics": 5670
+    },
+    "domains": {
+      "biology": 5761,
+      "chemistry_stem": 5879,
+      "math": 2820,
+      "medicine": 4489,
+      "physics": 5670
+    },
+    "mcq": 21265,
+    "n": 24619,
+    "observed_ungraded_fraction": null
+  },
+  "rc2": {
+    "by_domain": {
+      "biology": 5775,
+      "chemistry_stem": 5879,
+      "medicine": 3955,
+      "physics": 5680
+    },
+    "domains": {
+      "biology": 5848,
+      "chemistry_stem": 6070,
+      "math": 3371,
+      "medicine": 4489,
+      "physics": 5980
+    },
+    "mcq": 21289,
+    "n": 25758,
+    "observed_ungraded_fraction": null
+  },
+  "rc3_technical": {
+    "by_domain": {
+      "biology": 5774,
+      "chemistry_stem": 5843,
+      "medicine": 3954,
+      "physics": 5678
+    },
+    "domains": {
+      "biology": 5845,
+      "chemistry_stem": 6022,
+      "math": 3338,
+      "medicine": 4482,
+      "physics": 5968
+    },
+    "mcq": 21249,
+    "n": 25655,
+    "observed_ungraded_fraction": null
+  },
+  "with_restorations": {
+    "by_domain": {
+      "biology": 5775,
+      "chemistry_stem": 5879,
+      "medicine": 3955,
+      "physics": 5680
+    },
+    "domains": {
+      "biology": 5775,
+      "chemistry_stem": 5879,
+      "math": 3371,
+      "medicine": 4489,
+      "physics": 5680
+    },
+    "mcq": 21289,
+    "n": 25194,
+    "observed_ungraded_fraction": null
+  }
+}
