@@ -1,0 +1,32 @@
+{
+  "distinct_raw_links": 132081,
+  "distinct_valid_links": 69759,
+  "license": "CC BY-SA 4.0",
+  "raw": {
+    "biology": 10576,
+    "chemistry": 18852,
+    "physics": 121216
+  },
+  "rejected": {
+    "attribution_or_link": 70689,
+    "repeated_link_rows": 18862
+  },
+  "seed": 20261218,
+  "sha256": "22e5240d0602d1d1207f5b9c1e56e5826caae5a81d373b71581ea44521476b45",
+  "singleton": {
+    "biology": 4520,
+    "chemistry": 7554,
+    "physics": 49019
+  },
+  "survey": {
+    "biology": 100,
+    "chemistry": 100,
+    "physics": 100
+  },
+  "url": "https://huggingface.co/datasets/nvidia/Nemotron-RL-Science-v1/resolve/cc485d0ec5b53d430a43c756db0a4d6f00dc4cee/so_openq.jsonl",
+  "within40": {
+    "biology": 3,
+    "chemistry": 12,
+    "physics": 6
+  }
+}
