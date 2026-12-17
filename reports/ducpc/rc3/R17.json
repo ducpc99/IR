@@ -1,0 +1,15 @@
+{
+  "flags": {
+    "implicit_choice": 12,
+    "possible_hint": 44,
+    "term_overlap": 19
+  },
+  "hold": 75,
+  "pilot": {
+    "implicit_choice": 2,
+    "possible_hint": 1,
+    "term_overlap": 4
+  },
+  "renderer_mismatch": 0,
+  "rows": 25758
+}
