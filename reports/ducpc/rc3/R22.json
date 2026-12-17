@@ -1,0 +1,24 @@
+{
+  "external_pairs_held": 12,
+  "hint_text": {
+    "solution_is": 44
+  },
+  "ledger": 31298,
+  "newly_released": 0,
+  "removed_from_technical": 103,
+  "sciq_original_label": {
+    "review": 8,
+    "technical": 1992
+  },
+  "technical": 25655,
+  "transitions": {
+    "hold/prior_hold": 4806,
+    "hold_new/prior_hold": 734,
+    "new_candidate/review": 24,
+    "new_candidate/technical": 540,
+    "restore_candidate/review": 29,
+    "restore_candidate/technical": 546,
+    "retain/review": 50,
+    "retain/technical": 24569
+  }
+}
