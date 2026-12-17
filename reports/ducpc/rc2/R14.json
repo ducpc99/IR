@@ -1,0 +1,24 @@
+{
+  "approved": 0,
+  "draft": {
+    "biology": 30,
+    "chemistry": 30,
+    "physics": 30
+  },
+  "forms": {
+    "audit_new": 120,
+    "audit_restore": 105,
+    "priority": 90,
+    "survey_first": 45
+  },
+  "mock_queries": 240,
+  "mock_rows": 720,
+  "mock_status": {
+    "api_error": 80,
+    "invalid_response": 130,
+    "ok": 350,
+    "timeout": 80,
+    "truncated": 80
+  },
+  "real_calls": 0
+}
