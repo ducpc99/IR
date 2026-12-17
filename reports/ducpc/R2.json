@@ -1,0 +1,122 @@
+{
+  "closest": [
+    [
+      "osr:physics:1584438",
+      "osr:physics:1526754",
+      0.6
+    ],
+    [
+      "osr:chemistry:1503228",
+      "osr:biology:319142",
+      0.6
+    ],
+    [
+      "medquad:GARD:0000045-1",
+      "medquad:GARD:0000043-1",
+      0.6
+    ],
+    [
+      "medquad:GARD:0000045-1",
+      "medquad:GHR:0000082-1",
+      0.6
+    ],
+    [
+      "medquad:GARD:0003451-1",
+      "medquad:GHR:0000855-1",
+      0.6
+    ],
+    [
+      "medquad:GARD:0000258-1",
+      "medquad:GARD:0000706-1",
+      0.6
+    ],
+    [
+      "osr:physics:1590220",
+      "osr:physics:1529307",
+      0.6
+    ],
+    [
+      "osr:biology:1532367",
+      "osr:biology:1542307",
+      0.6
+    ]
+  ],
+  "controls": [
+    {
+      "fn": 0,
+      "fp": 0,
+      "t": 0.5,
+      "tn": 300,
+      "tp": 300
+    },
+    {
+      "fn": 0,
+      "fp": 0,
+      "t": 0.6,
+      "tn": 300,
+      "tp": 300
+    },
+    {
+      "fn": 5,
+      "fp": 0,
+      "t": 0.7,
+      "tn": 300,
+      "tp": 295
+    },
+    {
+      "fn": 30,
+      "fp": 0,
+      "t": 0.8,
+      "tn": 300,
+      "tp": 270
+    },
+    {
+      "fn": 134,
+      "fp": 0,
+      "t": 0.9,
+      "tn": 300,
+      "tp": 166
+    }
+  ],
+  "gold_conflicts": 0,
+  "logged": 55185,
+  "normalized": 0,
+  "pending": 1662,
+  "review_pairs": {
+    "test/full": 2,
+    "test/test": 253,
+    "train/full": 10,
+    "train/test": 5217,
+    "train/train": 26669,
+    "train/validation": 5108,
+    "validation/test": 562,
+    "validation/validation": 249
+  },
+  "revision": "ff9a99e109b97d08046e4efb410694e3b25dd112",
+  "routerarena": {
+    "full": {
+      "rows": 8400,
+      "sha256": "3fbaef8e6ff733579443e7f75cb2d71b98e55ac0aaa75fa24a4ba98bc2c84736",
+      "usable": 8399
+    },
+    "robustness": {
+      "rows": 420,
+      "sha256": "6012eeea11e2d7b2018155e65c35ad887e9daa70e45aa38a40321da74d0cc2e9",
+      "usable": 420
+    },
+    "sub_10": {
+      "rows": 809,
+      "sha256": "08a15121cf838ed8f1281a6ad2f874247066106f3c982db65bbe1ad6610936fc",
+      "usable": 809
+    }
+  },
+  "sensitivity": {
+    "0.5": 33373,
+    "0.6": 1338,
+    "0.7": 204,
+    "0.8": 30,
+    "0.9": 2
+  },
+  "template": 37271,
+  "threshold": 0.6
+}
