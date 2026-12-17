@@ -1,0 +1,27 @@
+{
+  "domain": {
+    "biology": 6000,
+    "chemistry_stem": 4000,
+    "math": 6000,
+    "medicine": 6000,
+    "physics": 6000,
+    "science_mixed": 2000
+  },
+  "flags": {
+    "case_sensitive_options": 24,
+    "math_delimiters": 6,
+    "media_or_table": 20,
+    "pair_review": 1662
+  },
+  "n": 30000,
+  "review": 1712,
+  "tasks": {
+    "boxed_math": 3279,
+    "choice": 22000,
+    "label": 534,
+    "number": 1722,
+    "open": 1466,
+    "worked": 999
+  },
+  "unknown_revision": 11535
+}
