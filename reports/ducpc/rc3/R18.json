@@ -1,0 +1,18 @@
+{
+  "coverage": {
+    "rc1/boxed_math": 1105,
+    "rc1/choice": 21265,
+    "rc1/label": 534,
+    "rc1/number": 1715,
+    "restore/choice": 24,
+    "restore/real": 550,
+    "restore/set": 1,
+    "supplement/quantity": 191,
+    "supplement/real": 191,
+    "supplement/term": 182
+  },
+  "human_accuracy": null,
+  "kind": "reference replay only",
+  "rc1_regression": [],
+  "total": 25758
+}
