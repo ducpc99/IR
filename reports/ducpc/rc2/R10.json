@@ -1,0 +1,28 @@
+{
+  "flags": {
+    "context": 484,
+    "embedded": 2,
+    "explanation": 28316,
+    "long_reference": 48677,
+    "math_delimiters": 119,
+    "media_or_table": 21,
+    "outside_scope": 1038
+  },
+  "pairs": 0,
+  "pool": {
+    "biology": 588,
+    "chemistry": 1623,
+    "physics": 7595
+  },
+  "remaining": {
+    "biology": 300,
+    "chemistry": 300,
+    "physics": 300
+  },
+  "screened": 900,
+  "survey_issues": {
+    "explanation": 131,
+    "long_reference": 243,
+    "outside_scope": 12
+  }
+}
