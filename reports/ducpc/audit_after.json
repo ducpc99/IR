@@ -1,0 +1,26 @@
+{
+  "added": 0,
+  "by_domain": {
+    "biology": 5761,
+    "chemistry_stem": 5879,
+    "math": 2820,
+    "medicine": 4489,
+    "physics": 5670
+  },
+  "by_method": {
+    "boxed_math_rc1": 1105,
+    "choice_rc1": 21265,
+    "label_rc1": 534,
+    "number_rc1": 1715
+  },
+  "deleted": 0,
+  "human_reviews": null,
+  "keep": 24619,
+  "mock": 300,
+  "modified": 0,
+  "pilot": 150,
+  "review": 5381,
+  "review_prepared": 400,
+  "seed": 20261217,
+  "total": 30000
+}

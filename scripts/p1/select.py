@@ -8,7 +8,7 @@ from scripts.p1.evaluation import reference, grade, render, REGISTRY, VERSION
 from scripts.screen_training import rows
 
 
-def build(out: Path, small=False):
+def run(out: Path, small=False):
     data = originals()
     meta = rows(out / "metadata.jsonl")
     kept = []
@@ -66,4 +66,4 @@ def build(out: Path, small=False):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), "--small" in sys.argv)
+    run(Path(sys.argv[1]), "--small" in sys.argv)
