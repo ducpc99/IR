@@ -1,0 +1,21 @@
+{
+  "approved": 0,
+  "connection_alerts": 1,
+  "connectivity": 15,
+  "draft": 240,
+  "human_reviewed": 0,
+  "overlap": 24,
+  "pilot_alerts": 7,
+  "priority": 90,
+  "reasons": {
+    "aliases_pending": 33,
+    "development_only": 1,
+    "implicit_choice": 2,
+    "independent_review_pending": 240,
+    "possible_hint": 1,
+    "precision_pending": 57,
+    "rights_pending": 240,
+    "term_overlap": 4
+  },
+  "status": "BLOCKED"
+}
