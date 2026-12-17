@@ -1,0 +1,33 @@
+{
+  "approved": 0,
+  "partitions": {
+    "supplement": 540,
+    "test": 2522,
+    "train": 20086,
+    "validation": 2507
+  },
+  "real_calls": 0,
+  "sha256": {
+    "R16.json": "d7d38976175db8f79742012f15ca596240da3b817a24004fc3f4b1423846a396",
+    "R17.json": "6e68207c1b01817dca4df258b16acc377fdac3aa9a97944191b402219d834389",
+    "R18.json": "4c7df7f38c7a44825c69638cacc46f43d27d4d17be21188e1d78b3428d6f38d8",
+    "R19.json": "46d31bc9ca675904129736fe896ce7dbbbdc2339286491a7b65506c071f6b8ef",
+    "R20.json": "24a7544e68822e3456df63c1c3dc3165e44928536c47660d7cc3eeb996a9a8f6",
+    "R21.json": "bd261e0d915ea94ba7146d93f531a7ab4e3b25b84924e63202be31f1071f3d61",
+    "R22.json": "0a3fb0fa6dfa5252cc21a87093f8ad5f35790fd178775de4ff82a6924110faad",
+    "approved_ids.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "blind_local.jsonl": "ed1d4ef09bc44ee023b37b1e69307a1f7cf777edb0327249069013c37eb23b02",
+    "decisions.csv": "a37c6b21946fc77d7d7d9c54d3289d0737df01c062cd7e92681bed084a8dfd6c",
+    "decisions.jsonl": "3d6878b93487832addd999c2130800259d6e22a49705b0aea49025a5e9e91719",
+    "distribution_diff.json": "b7041442ae7ff0791b8181848266bb676115e4361b049e02c350927a14ab9637",
+    "leakage_review.jsonl": "1a6508ad7c3f0b6eff09cd3b77cc5dc1c23656c48fd789d0a5e5a7828325ad3f",
+    "negative_mock.jsonl": "d966031f10464c9dcf97502bff555354cc09fa15284bc2487cf305094f30ee86",
+    "numeric_rules.jsonl": "d17641a9eb1e54257f24eb723f3d0a97231225b9bfce7bfed33d87fc458a0a6a",
+    "replayed_mock.jsonl": "73b8fe2dcb26d4d8c30cdf9622606f468f341cd3798b56a2b40d29913310379d",
+    "review_queue.jsonl": "2a7effdbc05b7f3afc48b74248099eedbf9b1f8afedffcf9f3044a941ceadd8e",
+    "routes.jsonl": "869a3827ec93c353e38ed325cc7701e88561010a8879e6e6d16acbe29fb463ca",
+    "technical_ids.json": "3cd86a1ffce32594208ce2f7d8187f346df12d1bdd022c8745197b2b7c788fa9"
+  },
+  "status": "PARTIAL",
+  "technical": 25655
+}
