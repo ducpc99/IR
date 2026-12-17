@@ -1,0 +1,553 @@
+{
+  "answer_range": {
+    "A_to_D": 19843,
+    "after_D": 2157
+  },
+  "by_domain_option_count_position": {
+    "biology/10": {
+      "A": 174,
+      "B": 307,
+      "C": 392,
+      "D": 199,
+      "E": 137,
+      "F": 61,
+      "G": 90,
+      "H": 42,
+      "I": 32,
+      "J": 88
+    },
+    "biology/3": {
+      "B": 2
+    },
+    "biology/4": {
+      "A": 758,
+      "B": 1831,
+      "C": 1331,
+      "D": 528
+    },
+    "biology/5": {
+      "B": 1,
+      "D": 1,
+      "E": 1
+    },
+    "biology/8": {
+      "A": 2,
+      "B": 2,
+      "C": 1,
+      "D": 2,
+      "E": 1
+    },
+    "biology/9": {
+      "A": 4,
+      "B": 2,
+      "C": 8,
+      "D": 1,
+      "E": 2
+    },
+    "chemistry_stem/10": {
+      "A": 358,
+      "B": 517,
+      "C": 621,
+      "D": 359,
+      "E": 215,
+      "F": 127,
+      "G": 112,
+      "H": 76,
+      "I": 61,
+      "J": 139
+    },
+    "chemistry_stem/3": {
+      "C": 1
+    },
+    "chemistry_stem/4": {
+      "A": 715,
+      "B": 861,
+      "C": 748,
+      "D": 605
+    },
+    "chemistry_stem/5": {
+      "A": 46,
+      "B": 63,
+      "C": 59,
+      "D": 12,
+      "E": 10
+    },
+    "chemistry_stem/6": {
+      "A": 11,
+      "B": 27,
+      "C": 22,
+      "D": 16,
+      "E": 4,
+      "F": 5
+    },
+    "chemistry_stem/7": {
+      "A": 3,
+      "B": 6,
+      "C": 2,
+      "D": 2,
+      "E": 1,
+      "F": 4,
+      "G": 3
+    },
+    "chemistry_stem/8": {
+      "A": 31,
+      "B": 49,
+      "C": 44,
+      "D": 13,
+      "E": 3,
+      "F": 6,
+      "G": 3,
+      "H": 3
+    },
+    "chemistry_stem/9": {
+      "A": 5,
+      "B": 11,
+      "C": 9,
+      "D": 8,
+      "E": 1,
+      "F": 1,
+      "G": 1,
+      "I": 1
+    },
+    "medicine/4": {
+      "A": 1155,
+      "B": 1062,
+      "C": 977,
+      "D": 806
+    },
+    "physics/10": {
+      "A": 668,
+      "B": 825,
+      "C": 884,
+      "D": 527,
+      "E": 296,
+      "F": 199,
+      "G": 119,
+      "H": 86,
+      "I": 68,
+      "J": 116
+    },
+    "physics/3": {
+      "A": 1,
+      "B": 4,
+      "C": 2
+    },
+    "physics/4": {
+      "A": 527,
+      "B": 687,
+      "C": 383,
+      "D": 117
+    },
+    "physics/5": {
+      "A": 25,
+      "B": 50,
+      "C": 47,
+      "D": 8,
+      "E": 3
+    },
+    "physics/6": {
+      "A": 10,
+      "B": 26,
+      "C": 25,
+      "D": 5,
+      "E": 1
+    },
+    "physics/7": {
+      "A": 2,
+      "B": 6,
+      "C": 6,
+      "D": 3,
+      "F": 2,
+      "G": 1
+    },
+    "physics/8": {
+      "A": 31,
+      "B": 51,
+      "C": 60,
+      "D": 18,
+      "E": 13,
+      "F": 4,
+      "G": 1,
+      "H": 2
+    },
+    "physics/9": {
+      "A": 20,
+      "B": 22,
+      "C": 18,
+      "D": 15,
+      "E": 7,
+      "F": 1,
+      "G": 3,
+      "H": 5
+    }
+  },
+  "by_split_domain_source_format": {
+    "test/biology/osr_biology/mcq": 600,
+    "test/chemistry_stem/osr_chemistry/mcq": 400,
+    "test/chemistry_stem/sciq/mcq": 200,
+    "test/math/gsm8k/no_choices": 161,
+    "test/math/hendrycks_math/no_choices": 327,
+    "test/math/ncert/no_choices": 99,
+    "test/math/svamp/no_choices": 13,
+    "test/medicine/medmcqa/mcq": 200,
+    "test/medicine/medqa/mcq": 200,
+    "test/medicine/medquad/no_choices": 153,
+    "test/medicine/pubmedqa/no_choices": 47,
+    "test/physics/osr_physics/mcq": 600,
+    "train/biology/osr_biology/mcq": 4800,
+    "train/chemistry_stem/osr_chemistry/mcq": 3200,
+    "train/chemistry_stem/sciq/mcq": 1600,
+    "train/math/gsm8k/no_choices": 1311,
+    "train/math/hendrycks_math/no_choices": 2626,
+    "train/math/ncert/no_choices": 793,
+    "train/math/svamp/no_choices": 70,
+    "train/medicine/medmcqa/mcq": 1600,
+    "train/medicine/medqa/mcq": 1600,
+    "train/medicine/medquad/no_choices": 1172,
+    "train/medicine/pubmedqa/no_choices": 428,
+    "train/physics/osr_physics/mcq": 4800,
+    "validation/biology/osr_biology/mcq": 600,
+    "validation/chemistry_stem/osr_chemistry/mcq": 400,
+    "validation/chemistry_stem/sciq/mcq": 200,
+    "validation/math/gsm8k/no_choices": 159,
+    "validation/math/hendrycks_math/no_choices": 326,
+    "validation/math/ncert/no_choices": 107,
+    "validation/math/svamp/no_choices": 8,
+    "validation/medicine/medmcqa/mcq": 200,
+    "validation/medicine/medqa/mcq": 200,
+    "validation/medicine/medquad/no_choices": 141,
+    "validation/medicine/pubmedqa/no_choices": 59,
+    "validation/physics/osr_physics/mcq": 600
+  },
+  "chars": {
+    "gsm8k/answer": {
+      "p100": 7,
+      "p50": 2,
+      "p90": 3,
+      "p95": 4,
+      "p99": 6
+    },
+    "gsm8k/prompt": {
+      "p100": 859,
+      "p50": 220,
+      "p90": 361,
+      "p95": 413,
+      "p99": 532
+    },
+    "hendrycks_math/answer": {
+      "p100": 4262,
+      "p50": 419,
+      "p90": 1072,
+      "p95": 1365,
+      "p99": 2287
+    },
+    "hendrycks_math/prompt": {
+      "p100": 1190,
+      "p50": 133,
+      "p90": 300,
+      "p95": 376,
+      "p99": 562
+    },
+    "medmcqa/answer": {
+      "p100": 99,
+      "p50": 14,
+      "p90": 30,
+      "p95": 39,
+      "p99": 61
+    },
+    "medmcqa/prompt": {
+      "p100": 651,
+      "p50": 53,
+      "p90": 123,
+      "p95": 177,
+      "p99": 342
+    },
+    "medqa/answer": {
+      "p100": 164,
+      "p50": 21,
+      "p90": 56,
+      "p95": 74,
+      "p99": 106
+    },
+    "medqa/prompt": {
+      "p100": 1723,
+      "p50": 546,
+      "p90": 879,
+      "p95": 994,
+      "p99": 1261
+    },
+    "medquad/answer": {
+      "p100": 27910,
+      "p50": 930,
+      "p90": 2048,
+      "p95": 2618,
+      "p99": 4004
+    },
+    "medquad/prompt": {
+      "p100": 152,
+      "p50": 39,
+      "p90": 57,
+      "p95": 64,
+      "p99": 88
+    },
+    "ncert/answer": {
+      "p100": 6477,
+      "p50": 1109,
+      "p90": 2051,
+      "p95": 2460,
+      "p99": 3319
+    },
+    "ncert/prompt": {
+      "p100": 1063,
+      "p50": 252,
+      "p90": 453,
+      "p95": 539,
+      "p99": 719
+    },
+    "osr_biology/answer": {
+      "p100": 526,
+      "p50": 93,
+      "p90": 190,
+      "p95": 234,
+      "p99": 344
+    },
+    "osr_biology/prompt": {
+      "p100": 2884,
+      "p50": 263,
+      "p90": 770,
+      "p95": 926,
+      "p99": 1248
+    },
+    "osr_chemistry/answer": {
+      "p100": 352,
+      "p50": 75,
+      "p90": 144,
+      "p95": 164,
+      "p99": 210
+    },
+    "osr_chemistry/prompt": {
+      "p100": 3406,
+      "p50": 202,
+      "p90": 445,
+      "p95": 520,
+      "p99": 729
+    },
+    "osr_physics/answer": {
+      "p100": 316,
+      "p50": 65,
+      "p90": 134,
+      "p95": 154,
+      "p99": 197
+    },
+    "osr_physics/prompt": {
+      "p100": 1808,
+      "p50": 216,
+      "p90": 419,
+      "p95": 487,
+      "p99": 653
+    },
+    "pubmedqa/answer": {
+      "p100": 5,
+      "p50": 3,
+      "p90": 5,
+      "p95": 5,
+      "p99": 5
+    },
+    "pubmedqa/prompt": {
+      "p100": 2567,
+      "p50": 1456,
+      "p90": 1876,
+      "p95": 2065,
+      "p99": 2467
+    },
+    "sciq/answer": {
+      "p100": 53,
+      "p50": 10,
+      "p90": 18,
+      "p95": 21,
+      "p99": 29
+    },
+    "sciq/prompt": {
+      "p100": 399,
+      "p50": 70,
+      "p90": 112,
+      "p95": 131,
+      "p99": 172
+    },
+    "svamp/answer": {
+      "p100": 6,
+      "p50": 2,
+      "p90": 3,
+      "p95": 4,
+      "p99": 6
+    },
+    "svamp/prompt": {
+      "p100": 232,
+      "p50": 147,
+      "p90": 191,
+      "p95": 209,
+      "p99": 232
+    }
+  },
+  "difficulty": null,
+  "errors": {},
+  "options": {
+    "3": 10,
+    "4": 13091,
+    "5": 326,
+    "6": 152,
+    "7": 41,
+    "8": 340,
+    "9": 145,
+    "10": 7895
+  },
+  "review": [
+    {
+      "id": "osr:physics:167462",
+      "line": 2552,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:326550",
+      "line": 4029,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:1385527",
+      "line": 4797,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:996625",
+      "line": 5401,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:1117111",
+      "line": 8621,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:369966",
+      "line": 10740,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:2294",
+      "line": 10887,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:203569",
+      "line": 13497,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:1307474",
+      "line": 13633,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:435159",
+      "line": 17316,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:426513",
+      "line": 17959,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:357495",
+      "line": 20378,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:347099",
+      "line": 20543,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:1524588",
+      "line": 21723,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:170957",
+      "line": 22579,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:physics:443377",
+      "line": 22820,
+      "reason": "options_lower_strip",
+      "split": "train"
+    },
+    {
+      "id": "osr:biology:1513367",
+      "line": 599,
+      "reason": "options_lower_strip",
+      "split": "validation"
+    },
+    {
+      "id": "osr:biology:154000",
+      "line": 1214,
+      "reason": "options_lower_strip",
+      "split": "validation"
+    },
+    {
+      "id": "osr:physics:1533458",
+      "line": 1633,
+      "reason": "options_lower_strip",
+      "split": "validation"
+    },
+    {
+      "id": "osr:biology:1593070",
+      "line": 1752,
+      "reason": "options_lower_strip",
+      "split": "validation"
+    },
+    {
+      "id": "osr:biology:13362",
+      "line": 2440,
+      "reason": "options_lower_strip",
+      "split": "validation"
+    },
+    {
+      "id": "osr:biology:1515514",
+      "line": 457,
+      "reason": "options_lower_strip",
+      "split": "test"
+    },
+    {
+      "id": "osr:physics:112897",
+      "line": 522,
+      "reason": "options_lower_strip",
+      "split": "test"
+    },
+    {
+      "id": "osr:biology:1508699",
+      "line": 2583,
+      "reason": "options_lower_strip",
+      "split": "test"
+    }
+  ],
+  "rows": 30000,
+  "unique_ids": 30000,
+  "unique_prompts": 30000
+}

@@ -1,0 +1,28 @@
+{
+  "base_commit": "f495efa985dc994737126de2b05a468d3592c092",
+  "dependencies": "stdlib",
+  "files": {
+    "distribution.json": {
+      "bytes": 2688,
+      "git_blob": "c100003b19dee8e2df92cb2832e4c143426589aa",
+      "sha256": "51f3cb2d2c5bb240fbf47b133ee0fc6048395386ccdd01997876d51f1f742644"
+    },
+    "test.jsonl": {
+      "bytes": 2766372,
+      "git_blob": "526ca964f7021da7ede435faf90dff800042fbf0",
+      "sha256": "48c6d941f5c7af8ce2cffa547d842683aa213c05837ff84eaf10dfd79e743040"
+    },
+    "train.jsonl": {
+      "bytes": 22247124,
+      "git_blob": "118f63c0fb9bb6462a2736a123f822e61cd640f8",
+      "sha256": "be8da6311a960e4f9faf429699b5c89b6346a23d1608d375ae811774fb3951c0"
+    },
+    "validation.jsonl": {
+      "bytes": 2825508,
+      "git_blob": "d8535e76ebba8f4f30e51f9b14d145c041cfc967",
+      "sha256": "fa37b4d57a57159a8874c7638f7159f1c7e07ee8126018852b6882291a59deb9"
+    }
+  },
+  "python": "3.12.16",
+  "seed_reported": 42
+}
