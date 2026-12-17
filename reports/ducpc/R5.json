@@ -1,0 +1,47 @@
+{
+  "domain": {
+    "biology": 5761,
+    "chemistry_stem": 5879,
+    "math": 2820,
+    "medicine": 4489,
+    "physics": 5670
+  },
+  "flags": {
+    "case_sensitive_options": 24,
+    "math_delimiters": 6,
+    "media_or_table": 20,
+    "pair_review": 1662,
+    "requires_rubric_or_symbolic": 4626
+  },
+  "kept": 24619,
+  "parseable": {
+    "boxed_math": 1118,
+    "choice": 22000,
+    "label": 534,
+    "number": 1722
+  },
+  "review": 5381,
+  "source": {
+    "gsm8k": 1631,
+    "hendrycks_math": 1105,
+    "medmcqa": 1967,
+    "medqa": 1988,
+    "osr_biology": 5761,
+    "osr_chemistry": 3883,
+    "osr_physics": 5670,
+    "pubmedqa": 534,
+    "sciq": 1996,
+    "svamp": 84
+  },
+  "split": {
+    "test": 2472,
+    "train": 19694,
+    "validation": 2453
+  },
+  "task": {
+    "boxed_math": 1105,
+    "choice": 21265,
+    "label": 534,
+    "number": 1715
+  }
+}
