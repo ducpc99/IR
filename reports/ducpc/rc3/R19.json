@@ -1,0 +1,12 @@
+{
+  "independent_labels": 0,
+  "probes": 90,
+  "real_calls": 0,
+  "reasons": {
+    "dimension_mismatch": 31,
+    "precision_review": 26,
+    "review": 33
+  },
+  "replayed": 720,
+  "synthetic_exact_only": 26
+}
