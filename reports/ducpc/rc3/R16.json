@@ -1,0 +1,18 @@
+{
+  "after": [
+    "precision_review",
+    null
+  ],
+  "approved_tolerances": 0,
+  "before": [
+    "ok",
+    false
+  ],
+  "checks": {
+    "equal": 382
+  },
+  "methods": {
+    "quantity": 191,
+    "real": 191
+  }
+}
