@@ -1,0 +1,23 @@
+{
+  "A": {
+    "input_chars": 15738162,
+    "mcq": 22000,
+    "n": 30000,
+    "source_hhi": 0.129836,
+    "sources": 12
+  },
+  "B": {
+    "input_chars": 13659085,
+    "mcq": 19039,
+    "n": 25140,
+    "source_hhi": 0.129653,
+    "sources": 12
+  },
+  "C": {
+    "input_chars": 4914262,
+    "mcq": 6329,
+    "n": 8575,
+    "source_hhi": 0.149641,
+    "sources": 9
+  }
+}

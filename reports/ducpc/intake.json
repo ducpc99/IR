@@ -1,0 +1,21 @@
+{
+  "accepted": 0,
+  "bytes_per_range": 4194304,
+  "exact": 0,
+  "file": "vendor.jsonl",
+  "repo": "nvidia/Nemotron-SFT-Science-v2",
+  "revision": "4fc66ae8ebca85ae373c2cea343afa7108085e18",
+  "sha256_by_offset": {
+    "0": "3e06ec17f364ec08b22730a607706cccfd5b6f6cd115f08a2a0691252fa55747",
+    "18000000000": "12d6c7eb2cb9507aac97827ed01da3e2df40249a1e6d4618c759365ae147b8a2",
+    "26000000000": "789ce714f188eacfb9f6a747c465201248f3ee25fe19a316f0c7e26e9609e566",
+    "9000000000": "e216f539e7e945c4ef439c739ef2e90168a1c570c65ce3cccb7ff510983acfae"
+  },
+  "template": 0,
+  "topic": {
+    "Biology": 99,
+    "Chemistry": 25,
+    "Math": 19,
+    "Physics": 18
+  }
+}
