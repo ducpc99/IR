@@ -1,0 +1,22 @@
+{
+  "math_sample_parsed": 27,
+  "new_methods": {
+    "biology/quantity": 2,
+    "biology/real": 17,
+    "biology/rubric": 221,
+    "biology/term": 60,
+    "chemistry/quantity": 26,
+    "chemistry/real": 43,
+    "chemistry/rubric": 213,
+    "chemistry/term": 18,
+    "physics/quantity": 19,
+    "physics/real": 18,
+    "physics/rubric": 252,
+    "physics/term": 11
+  },
+  "recovered": {
+    "choice": 24,
+    "real": 550,
+    "set": 1
+  }
+}
