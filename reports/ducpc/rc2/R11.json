@@ -1,0 +1,27 @@
+{
+  "by_reason": {
+    "advanced": 3669,
+    "both_content": 2,
+    "both_pair": 955,
+    "content": 48,
+    "pairs": 707
+  },
+  "holdout_signals": {
+    "generic_stem": 10,
+    "number_variant": 2
+  },
+  "ids": 5381,
+  "math_sample": 100,
+  "route": {
+    "CASE_DISTINCT": 24,
+    "CHECK_DELIMITERS": 5,
+    "CHECK_MATH": 2137,
+    "HOLD": 3196,
+    "NEED_CONTEXT": 19
+  },
+  "single_pair_risk": {
+    "cross_split": 279,
+    "external": 11,
+    "within_split": 417
+  }
+}
