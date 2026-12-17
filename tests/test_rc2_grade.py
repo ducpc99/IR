@@ -20,7 +20,18 @@ class NewGrades(TestCase):
         self.assertIsNone(evaluate("1 m", "1", "quantity")[1])
 
     def test_safety(self):
-        for x in ["1/0", "1e999", "1 or 3", "1;1", "1.2e-4 kg", "\\sqrt{-1}", "", None]:
+        for x in [
+            "1*",
+            "*1",
+            "1/0",
+            "1e999",
+            "1 or 3",
+            "1;1",
+            "1.2e-4 kg",
+            "\\sqrt{-1}",
+            "",
+            None,
+        ]:
             self.assertIsNone(evaluate("1", x, "real")[1])
         self.assertEqual(evaluate("1/0", "1", "real")[0], "invalid_gold")
         self.assertEqual(evaluate("proof", "proof", "rubric")[0], "unsupported")

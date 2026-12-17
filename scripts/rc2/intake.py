@@ -72,25 +72,9 @@ def neighbors(new, base):
     return links
 
 
-def run(out: Path):
+def references(survey):
     import pyarrow.parquet as pq
 
-    survey = list(lines(out / "survey.jsonl"))
-    export(out / "survey_review.jsonl", (dict(r, reasons=issues(r)) for r in survey))
-    pools = defaultdict(list)
-    flags = Counter()
-    for r in lines(out / "pool.jsonl"):
-        bad = issues(r)
-        if bad:
-            flags.update(bad)
-        else:
-            pools[r["topic"]].append(r)
-    chosen = []
-    for topic, pool in sorted(pools.items()):
-        short = [r for r in pool if len(r["gold"]) <= 40]
-        rest = [r for r in pool if len(r["gold"]) > 40]
-        a = select(short, 300, "short")
-        chosen += a + select(rest, 300 - len(a), "other")
     base = [dict(uid=r["id"], prompt=r["prompt"]) for r in originals()] + survey
     for name, expected in read_json(Path("reports/ducpc/R2.json"))[
         "routerarena"
@@ -109,7 +93,28 @@ def run(out: Path):
         for r in base
         if r["uid"].startswith("pubmedqa:") and "Question:" in r["prompt"]
     ]
-    links = neighbors(chosen, base + extra)
+    return base + extra
+
+
+def run(out: Path):
+
+    survey = list(lines(out / "survey.jsonl"))
+    export(out / "survey_review.jsonl", (dict(r, reasons=issues(r)) for r in survey))
+    pools = defaultdict(list)
+    flags = Counter()
+    for r in lines(out / "pool.jsonl"):
+        bad = issues(r)
+        if bad:
+            flags.update(bad)
+        else:
+            pools[r["topic"]].append(r)
+    chosen = []
+    for topic, pool in sorted(pools.items()):
+        short = [r for r in pool if len(r["gold"]) <= 40]
+        rest = [r for r in pool if len(r["gold"]) > 40]
+        a = select(short, 300, "short")
+        chosen += a + select(rest, 300 - len(a), "other")
+    links = neighbors(chosen, references(survey))
     blocked = {x[k] for x in links for k in ("uid", "other")}
     eligible = [r for r in chosen if r["uid"] not in blocked]
     export(out / "new_pairs.jsonl", links)

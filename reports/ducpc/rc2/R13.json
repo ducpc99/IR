@@ -1,0 +1,59 @@
+{
+  "actions": {
+    "hold": 4806,
+    "hold_new": 734,
+    "new_candidate": 564,
+    "restore_candidate": 575,
+    "retain": 24619
+  },
+  "added": {
+    "biology": 73,
+    "chemistry_stem": 191,
+    "physics": 300
+  },
+  "additional_pool": {
+    "chemistry": 127,
+    "physics": 318
+  },
+  "after": {
+    "biology": 5848,
+    "chemistry_stem": 6070,
+    "math": 3371,
+    "medicine": 4489,
+    "physics": 5980
+  },
+  "before": {
+    "biology": 5761,
+    "chemistry_stem": 5879,
+    "math": 2820,
+    "medicine": 4489,
+    "physics": 5670
+  },
+  "extra": 398,
+  "links": 0,
+  "mcq_after": {
+    "biology": 5775,
+    "chemistry_stem": 5879,
+    "medicine": 3955,
+    "physics": 5680
+  },
+  "mcq_before": {
+    "biology": 5761,
+    "chemistry_stem": 5879,
+    "medicine": 3955,
+    "physics": 5670
+  },
+  "methods": {
+    "biology/quantity": 1,
+    "biology/real": 14,
+    "biology/term": 58,
+    "chemistry/quantity": 43,
+    "chemistry/real": 95,
+    "chemistry/term": 53,
+    "physics/quantity": 147,
+    "physics/real": 82,
+    "physics/term": 71
+  },
+  "total": 25758,
+  "verified_new": 0
+}

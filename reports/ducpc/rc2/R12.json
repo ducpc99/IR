@@ -1,18 +1,18 @@
 {
   "math_sample_parsed": 27,
   "new_methods": {
-    "biology/quantity": 2,
-    "biology/real": 17,
-    "biology/rubric": 221,
-    "biology/term": 60,
-    "chemistry/quantity": 26,
-    "chemistry/real": 43,
-    "chemistry/rubric": 213,
-    "chemistry/term": 18,
-    "physics/quantity": 19,
-    "physics/real": 18,
-    "physics/rubric": 252,
-    "physics/term": 11
+    "biology/quantity": 1,
+    "biology/real": 14,
+    "biology/rubric": 227,
+    "biology/term": 58,
+    "chemistry/quantity": 16,
+    "chemistry/real": 32,
+    "chemistry/rubric": 236,
+    "chemistry/term": 16,
+    "physics/quantity": 12,
+    "physics/real": 9,
+    "physics/rubric": 271,
+    "physics/term": 8
   },
   "recovered": {
     "choice": 24,

@@ -51,9 +51,10 @@ UNITS = {
 
 
 def clean(t: str):
-    return (
-        " ".join(t.split()).strip("* ").removesuffix(".").strip("* ").replace("−", "-")
-    )
+    t = " ".join(t.split()).removesuffix(".").strip().replace("−", "-")
+    if re.fullmatch(r"\*\*[^*]+\*\*", t):
+        t = t[2:-2].strip().removesuffix(".")
+    return t
 
 
 def scalar(s):
